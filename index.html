@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knotel Quote Portal | Sign in</title>
+<!--
+  ENTRY CARD (preview only, not part of the Power Pages site).
+  The two buttons point at your portal's sign-in and registration pages.
+  PORTAL_URL below is set to your site's address.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600&family=Gelasio:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --k-ink: #111111;
+    --k-paper: #ffffff;
+    --k-stone: #f5f5f5;
+    --k-line: #e3e3e3;
+    --k-muted: #5f5f5f;
+    --k-gold: #ab8c5a;
+    --k-gold-dark: #8a703f;
+    --k-grey: #acacac;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px;
+    background: var(--k-stone); color: var(--k-ink);
+    font: 16px/1.55 "Epilogue", system-ui, sans-serif;
+  }
+  .card {
+    width: min(440px, 100%); background: var(--k-paper);
+    border: 1px solid var(--k-line); padding: 44px 40px 36px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; margin-bottom: 36px; }
+  .brand .name { font: 500 22px/1 "Gelasio", Georgia, serif; letter-spacing: -.2px; }
+  .brand .tag {
+    font-size: 11px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase; color: var(--k-gold-dark);
+  }
+  .rule { width: 40px; height: 2px; background: var(--k-gold); margin-bottom: 20px; }
+  h1 { font: 400 34px/1.15 "Gelasio", Georgia, serif; margin: 0 0 12px; letter-spacing: -.4px; }
+  p.lead { color: var(--k-muted); margin: 0 0 32px; }
+  .btn {
+    display: block; width: 100%; text-align: center; text-decoration: none;
+    font: 500 16px/1 "Epilogue", system-ui, sans-serif; padding: 18px 20px;
+    border: 1px solid transparent; cursor: pointer; transition: box-shadow .2s ease-out, color .2s, border-color .2s;
+  }
+  .btn + .btn { margin-top: 12px; }
+  .btn-primary { background: var(--k-gold); color: #fff; box-shadow: inset 0 0 0 0 var(--k-ink); }
+  .btn-primary:hover { box-shadow: inset 0 -80px 0 0 var(--k-ink); }
+  .btn-secondary { background: transparent; color: var(--k-ink); border-color: var(--k-ink); }
+  .btn-secondary:hover { background: var(--k-ink); color: #fff; }
+  .btn:focus-visible { outline: 2px solid var(--k-gold); outline-offset: 3px; }
+  .note { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--k-line); font-size: 13px; color: var(--k-muted); }
+  .note strong { color: var(--k-ink); font-weight: 600; }
+  @media (max-width: 480px) { .card { padding: 32px 24px 28px; } h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+  <main class="card" aria-labelledby="title">
+    <div class="brand"><span class="name">Knotel</span><span class="tag">Quote Portal</span></div>
+    <div class="rule" aria-hidden="true"></div>
+    <h1 id="title">Request a service quote</h1>
+    <p class="lead">Sign in to request cleaning and facilities services at your Knotel site, and track your quotes in one place.</p>
+
+    <a class="btn btn-primary" id="signInBtn" href="#">Sign in</a>
+    <a class="btn btn-secondary" id="registerBtn" href="#">Register</a>
+
+    <p class="note"><strong>New here?</strong> You'll need the invitation code your Knotel site team sent you to register.</p>
+  </main>
+
+<script>
+  // Change this to your Power Pages site address.
+  const PORTAL_URL = "https://knotelquoteportal.powerappsportals.com";
+  document.getElementById("signInBtn").href = PORTAL_URL + "/SignIn?returnUrl=%2F";
+  document.getElementById("registerBtn").href = PORTAL_URL + "/Register?returnUrl=%2F";
+</script>
+</body>
+</html>
