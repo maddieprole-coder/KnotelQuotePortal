@@ -1,81 +1,331 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Knotel Quote Portal | Sign in</title>
-<!--
-  ENTRY CARD (preview only, not part of the Power Pages site).
-  The two buttons point at your portal's sign-in and registration pages.
-  PORTAL_URL below is set to your site's address.
--->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Key Enviro Solutions</title>
+<meta name="claude:search" content="Draft homepage redesign for a London commercial cleaning and facilities management company. An illustrated glass office tower, half washed and half dusty, with a window-cleaning cradle heads the page, followed by services, accreditations, environmental work, a client quote, offices and a quote request. Teal and gold brand colours on white.">
+<meta name="description" content="Award-winning commercial cleaning and facilities management across London and the South East. ISO-accredited teams. Request your free quote today.">
+<link rel="canonical" href="https://keyenvirosolutions.co.uk/">
+<meta property="og:title" content="Commercial cleaning and facilities management in London | Key Enviro Solutions">
+<meta property="og:description" content="ISO 9001, 14001 and 45001 accredited cleaning, waste and facilities services for offices, retail and estates.">
+<meta property="og:image" content="https://keyenvirosolutions.co.uk/wp-content/uploads/2025/07/CommercialProperty.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600&family=Gelasio:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"LocalBusiness","@id":"https://keyenvirosolutions.co.uk/#london","name":"Key Enviro Solutions","url":"https://keyenvirosolutions.co.uk/","telephone":"+441622817999","email":"service@keyenvirosolutions.com","foundingDate":"2012","address":{"@type":"PostalAddress","streetAddress":"3 Hanbury Drive, Bushwood","addressLocality":"London","postalCode":"E11 1GA","addressCountry":"GB"},"areaServed":["London","South East England"],"sameAs":["https://www.linkedin.com/company/key-enviro-solutions"]},
+{"@type":"LocalBusiness","@id":"https://keyenvirosolutions.co.uk/#kent","name":"Key Enviro Solutions (Kent office)","url":"https://keyenvirosolutions.co.uk/","telephone":"+441622817999","address":{"@type":"PostalAddress","streetAddress":"109 Red Hill, Wateringbury","addressLocality":"Maidstone","postalCode":"ME18 5LA","addressCountry":"GB"},"geo":{"@type":"GeoCoordinates","latitude":51.2587,"longitude":0.4279}}
+]}
+</script>
 <style>
-  :root {
-    --k-ink: #111111;
-    --k-paper: #ffffff;
-    --k-stone: #f5f5f5;
-    --k-line: #e3e3e3;
-    --k-muted: #5f5f5f;
-    --k-gold: #ab8c5a;
-    --k-gold-dark: #8a703f;
-    --k-grey: #acacac;
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; }
-  body {
-    margin: 0; display: grid; place-items: center; padding: 24px;
-    background: var(--k-stone); color: var(--k-ink);
-    font: 16px/1.55 "Epilogue", system-ui, sans-serif;
-  }
-  .card {
-    width: min(440px, 100%); background: var(--k-paper);
-    border: 1px solid var(--k-line); padding: 44px 40px 36px;
-  }
-  .brand { display: flex; align-items: baseline; gap: 10px; margin-bottom: 36px; }
-  .brand .name { font: 500 22px/1 "Gelasio", Georgia, serif; letter-spacing: -.2px; }
-  .brand .tag {
-    font-size: 11px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase; color: var(--k-gold-dark);
-  }
-  .rule { width: 40px; height: 2px; background: var(--k-gold); margin-bottom: 20px; }
-  h1 { font: 400 34px/1.15 "Gelasio", Georgia, serif; margin: 0 0 12px; letter-spacing: -.4px; }
-  p.lead { color: var(--k-muted); margin: 0 0 32px; }
-  .btn {
-    display: block; width: 100%; text-align: center; text-decoration: none;
-    font: 500 16px/1 "Epilogue", system-ui, sans-serif; padding: 18px 20px;
-    border: 1px solid transparent; cursor: pointer; transition: box-shadow .2s ease-out, color .2s, border-color .2s;
-  }
-  .btn + .btn { margin-top: 12px; }
-  .btn-primary { background: var(--k-gold); color: #fff; box-shadow: inset 0 0 0 0 var(--k-ink); }
-  .btn-primary:hover { box-shadow: inset 0 -80px 0 0 var(--k-ink); }
-  .btn-secondary { background: transparent; color: var(--k-ink); border-color: var(--k-ink); }
-  .btn-secondary:hover { background: var(--k-ink); color: #fff; }
-  .btn:focus-visible { outline: 2px solid var(--k-gold); outline-offset: 3px; }
-  .note { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--k-line); font-size: 13px; color: var(--k-muted); }
-  .note strong { color: var(--k-ink); font-weight: 600; }
-  @media (max-width: 480px) { .card { padding: 32px 24px 28px; } h1 { font-size: 28px; } }
+/* VOICE occasion, but a serious B2B one: calm, confident, precise
+   IDEA a glass tower mid-clean: the before and after of the work itself
+   PICTURE full-bleed dawn skyline, main tower half dusty, half washed, cradle at the line
+   COLOUR white ground, deep teal #0b4f52 field, brand teal #0aa3a6, brand gold #b08d57 accent
+   TYPE Poppins 600/700 (the brand's own face) + Poppins 400
+   LAYOUT laptop: title in plain sky top-left, tower right; phone: title, then picture box, then buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1617);--ink:light-dark(#122324,#e8f1f0);--mut:light-dark(#4d6264,#a5b9b8);--deep:light-dark(#0b4f52,#0f3b3d);--teal:light-dark(#0a8f92,#3cc3c5);--gold:#b08d57;--goldd:light-dark(#8a6a39,#d4b27c);--line:light-dark(#d8e3e2,#23393a);--soft:light-dark(#eef5f4,#132324);--sky1:light-dark(#cfe9e8,#16393b);--sky2:light-dark(#f6efe2,#22302c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Poppins,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%}
+a{color:inherit}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0;font-weight:600}
+h1{font-size:clamp(34px,4.2vw,54px);max-width:12em}
+@media(min-width:601px){.hero .txt>*{max-width:min(560px,44vw)}}
+h2{font-size:clamp(26px,3vw,38px);max-width:22em}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.draft{background:var(--gold);color:#1b1408;font-size:13px;text-align:center;padding:6px 16px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:20px;padding-block:14px}
+.logo{display:flex;align-items:baseline;gap:6px;text-decoration:none;font-weight:700;font-size:20px;letter-spacing:-.02em;white-space:nowrap}
+.logo span{font-weight:400;color:var(--teal)}
+.nav nav{display:flex;gap:22px;margin-left:auto;font-size:15px}
+.nav nav a{text-decoration:none;color:var(--mut)}
+.nav nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:4px;font-weight:600;font-size:16px;text-decoration:none;white-space:nowrap;border:2px solid transparent}
+.btn.gold{background:var(--gold);color:#1b1408}
+.btn.gold:hover{background:#c39f68}
+.btn.line{border-color:currentColor}
+.btn.call{background:var(--deep);color:#fff;min-height:44px;padding:0 16px;font-size:15px}
+.hero{position:relative;background:linear-gradient(var(--sky1),var(--sky2));overflow:hidden}
+.hero .fig{position:absolute;inset:0}
+.hero .fig svg{width:100%;height:100%;display:block}
+.hero .txt{position:relative;display:grid;gap:22px;align-content:start;padding-block:clamp(48px,7vw,96px) clamp(120px,12vw,180px)}
+.hero .lead{font-size:18px;max-width:30em;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero .tel{font-size:15px;color:var(--mut)}
+.hero .tel a{font-weight:600;color:var(--ink);white-space:nowrap}
+.proof{background:var(--deep);color:#fff}
+.proof .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:24px 32px}
+.proof b{display:block;font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;color:#fff}
+.proof span{font-size:14px;color:#cfe3e2}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);align-items:start}
+.split p+p{margin-top:14px}
+.mut{color:var(--mut)}
+.svc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:36px;border-top:2px solid var(--ink)}
+.svc>div{padding:22px 24px 8px 0}
+.svc>div+div{padding-left:24px;border-left:1px solid var(--line)}
+.svc p{font-size:15px;color:var(--mut);margin:8px 0 14px}
+.svc ul{list-style:none;margin:0;padding:0}
+.svc li a{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);text-decoration:none;font-weight:500}
+.svc li a::after{content:"→";color:var(--teal)}
+.svc li a:hover{color:var(--teal)}
+.soft{background:var(--soft)}
+.acc{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px;margin-top:28px}
+.acc div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.acc b{display:block;font-weight:600}
+.acc span{font-size:14px;color:var(--mut)}
+.env{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.env .fig{min-height:300px;position:relative}
+.env .fig svg{position:absolute;inset:0;width:100%;height:100%}
+.env ul{margin:18px 0 22px;padding-left:20px}
+.env li{margin:6px 0}
+blockquote{margin:0;max-width:52em}
+blockquote p{font-size:clamp(20px,2.2vw,26px);line-height:1.45;letter-spacing:-.01em}
+blockquote footer{margin-top:18px;font-size:15px;color:var(--mut)}
+blockquote footer b{color:var(--ink)}
+.offices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
+.office{border:1px solid var(--line);border-radius:6px;padding:22px 24px}
+.office p{margin-top:8px}
+.office .row{margin-top:14px}
+.office a.small{font-size:15px;font-weight:500;color:var(--teal);min-height:44px;display:inline-flex;align-items:center}
+.cta{background:var(--deep);color:#fff}
+.cta .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.cta p{color:#cfe3e2;margin-top:10px}
+.cta .btn.line{color:#fff}
+footer.site{font-size:15px;color:var(--mut)}
+footer.site .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+footer.site h3{font-size:15px;color:var(--ink);margin-bottom:10px}
+footer.site a{display:inline-block;padding:6px 0;text-decoration:none;min-height:36px}
+footer.site a:hover{color:var(--ink)}
+footer.site .base{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px;font-size:14px}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media(max-width:900px){.nav nav{display:none}.split,.env{grid-template-columns:minmax(0,1fr)}.svc{grid-template-columns:minmax(0,1fr)}.svc>div+div{padding-left:0;border-left:0}.svc>div{padding-right:0}footer.site .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hero .txt{padding-bottom:16px}.hero .fig{position:relative;height:300px;inset:auto}.offices,.cta .wrap{grid-template-columns:minmax(0,1fr)}.logo{font-size:18px}.btn{width:100%}.row .btn{flex:1 1 100%}.nav .btn.call{width:auto}}
+@media(prefers-reduced-motion:no-preference){.sheen{animation:sweep 6s ease-in-out infinite}}
+@keyframes sweep{0%,30%{transform:translateX(-140px)}70%,100%{transform:translateX(260px)}}
 </style>
 </head>
 <body>
-  <main class="card" aria-labelledby="title">
-    <div class="brand"><span class="name">Knotel</span><span class="tag">Quote Portal</span></div>
-    <div class="rule" aria-hidden="true"></div>
-    <h1 id="title">Request a service quote</h1>
-    <p class="lead">Sign in to request cleaning and facilities services at your Knotel site, and track your quotes in one place.</p>
+<div class="draft">Draft redesign for review. Copy and accreditations are from the current site; nothing here is live.</div>
 
-    <a class="btn btn-primary" id="signInBtn" href="#">Sign in</a>
-    <a class="btn btn-secondary" id="registerBtn" href="#">Register</a>
+<header>
+  <div class="band" style="padding-block:0">
+    <div class="wrap nav">
+      <a class="logo" href="#">Key Enviro <span>Solutions</span></a>
+      <nav aria-label="Main">
+        <a href="#services">Services</a>
+        <a href="#environment">Sustainability</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a class="btn call" href="tel:+441622817999">Call 01622 817 999</a>
+    </div>
+  </div>
+</header>
 
-    <p class="note"><strong>New here?</strong> You'll need the invitation code your Knotel site team sent you to register.</p>
-  </main>
+<main>
+<section class="hero">
+  <div class="fig" aria-hidden="true">
+    <svg viewBox="0 0 1440 720" preserveAspectRatio="xMaxYMax slice">
+      <defs>
+        <pattern id="win" width="36" height="28" patternUnits="userSpaceOnUse"><rect width="36" height="28" fill="#5fa9b0"/><rect x="2" y="2" width="32" height="24" fill="#8fd0d4"/><path d="M2 26 L34 2 L34 10 L12 26Z" fill="#c9eef0" opacity=".55"/></pattern>
+        <pattern id="winF" width="22" height="18" patternUnits="userSpaceOnUse"><rect width="22" height="18" fill="#7fb3b6"/><rect x="2" y="2" width="18" height="14" fill="#a7cfd0"/></pattern>
+        <pattern id="dust" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="9" height="9" fill="#9d9a8a"/><circle cx="3" cy="3" r="1.4" fill="#7f7b6b"/></pattern>
+        <linearGradient id="glassL" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <clipPath id="tower"><path d="M880 150 H1180 V720 H880Z"/></clipPath>
+      </defs>
+      <g transform="translate(230 0)">
+      <g opacity=".45">
+        <path d="M560 420h70v300h-70zM640 360h56v360h-56zM1240 330h80v390h-80zM1330 400h110v320h-110zM700 300l40-70 40 70v420h-80z" fill="url(#winF)"/>
+      </g>
+      <path d="M760 240 h90 v480 h-90z" fill="url(#winF)" opacity=".8"/>
+      <path d="M1195 260 c30-60 70-60 100 0 v460 h-100z" fill="url(#winF)" opacity=".8"/>
+      <rect x="866" y="132" width="328" height="20" fill="#0b4f52"/>
+      <rect x="900" y="100" width="260" height="32" fill="#0b4f52"/>
+      <g clip-path="url(#tower)">
+        <rect x="880" y="150" width="300" height="570" fill="url(#win)"/>
+        <g class="sheen"><rect x="1000" y="150" width="70" height="570" fill="url(#glassL)" transform="skewX(-12)"/></g>
+        <rect x="880" y="150" width="140" height="570" fill="url(#dust)" opacity=".72"/>
+        <path d="M1180 150 V720" stroke="#0b4f52" stroke-width="6"/>
+      </g>
+      <path d="M1020 150 V720" stroke="#f4f1e6" stroke-width="3" stroke-dasharray="2 8"/>
+      <g>
+        <path d="M1010 132 V340 M1100 132 V340" stroke="#203335" stroke-width="2.5"/>
+        <rect x="996" y="340" width="118" height="30" rx="3" fill="#b08d57"/>
+        <rect x="996" y="364" width="118" height="8" fill="#8a6a39"/>
+        <circle cx="1030" cy="314" r="9" fill="#203335"/><rect x="1022" y="324" width="16" height="22" rx="4" fill="#0aa3a6"/>
+        <path d="M1024 330 l-20 -14" stroke="#203335" stroke-width="5" stroke-linecap="round"/><rect x="996" y="300" width="18" height="5" fill="#203335" transform="rotate(-30 1005 302)"/>
+        <circle cx="1080" cy="314" r="9" fill="#203335"/><rect x="1072" y="324" width="16" height="22" rx="4" fill="#0aa3a6"/>
+      </g>
+      </g>
+      <path d="M0 690 H1440 V720 H0Z" fill="#0b4f52"/>
+      <path transform="translate(230 0)" d="M540 690 q30-26 60 0 q30-30 64 0 q26-22 50 0z M1250 690 q30-30 66 0 q30-24 56 0z" fill="#2f6b4f"/>
+    </svg>
+  </div>
+  <div class="band"><div class="wrap txt">
+    <h1>Commercial cleaning and facilities management in London</h1>
+    <p class="lead">Offices, retail, estates and industrial sites, cleaned to ISO-accredited standards by teams who reduce your waste as they work.</p>
+    <div class="row">
+      <a class="btn gold" href="/get-a-quote/">Request a quote</a>
+      <a class="btn line" href="tel:+441622817999">Call 01622 817 999</a>
+    </div>
+    <p class="tel">Or email <a href="mailto:service@keyenvirosolutions.com">service@keyenvirosolutions.com</a></p>
+  </div></div>
+</section>
 
-<script>
-  // Change this to your Power Pages site address.
-  const PORTAL_URL = "https://knotelquoteportal.powerappsportals.com";
-  document.getElementById("signInBtn").href = PORTAL_URL + "/SignIn?returnUrl=%2F";
-  document.getElementById("registerBtn").href = PORTAL_URL + "/Register?returnUrl=%2F";
-</script>
+<section class="band proof" aria-label="At a glance">
+  <div class="wrap">
+    <div><b>Since 2012</b><span>Privately owned, London-centric</span></div>
+    <div><b>ISO 9001 · 14001 · 45001</b><span>Quality, environment, safety</span></div>
+    <div><b>Winner 2024</b><span>Sustainability Leadership, Golden Service Awards</span></div>
+    <div><b>Green Apple</b><span>and Green World Award winners</span></div>
+  </div>
+</section>
+
+<section class="band" id="services">
+  <div class="wrap">
+    <div class="split">
+      <h2>One contractor for cleaning, waste and the building around it</h2>
+      <div class="mut">
+        <p>From post-construction cleans to daily office contracts, we tailor the service to your space, schedule and standards. Regional teams based in London keep response times short.</p>
+        <p>Need cover tomorrow? Our emergency team steps in when your usual cleaner can't.</p>
+      </div>
+    </div>
+    <div class="svc">
+      <div>
+        <h3>Cleaning</h3>
+        <p>Daily contracts and one-off deep cleans.</p>
+        <ul>
+          <li><a href="/cleaning-services/office-cleaning/">Office cleaning</a></li>
+          <li><a href="/cleaning-services/retail/">Retail cleaning</a></li>
+          <li><a href="/cleaning-services/industrial-cleaning/">Industrial cleaning</a></li>
+          <li><a href="/cleaning-services/student-accomodation-cleaning/">Student accommodation</a></li>
+          <li><a href="/cleaning-services/kitchen-deep-cleans/">Kitchen deep cleans</a></li>
+          <li><a href="/cleaning-services/emergency-cleaning-cover/">Emergency cleaning cover</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Building and grounds</h3>
+        <p>Keeping the fabric of the site in shape.</p>
+        <ul>
+          <li><a href="/cleaning-services/commercial-window-cleaning/">Commercial window cleaning</a></li>
+          <li><a href="/cleaning-services/specialist-stone-cleaning/">Specialist stone cleaning</a></li>
+          <li><a href="/cleaning-services/building-maintenance/">Building maintenance</a></li>
+          <li><a href="/cleaning-services/estate-management/">Estate management</a></li>
+          <li><a href="/cleaning-services/landscape-gardening/">Landscape gardening</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Hygiene and environment</h3>
+        <p>Compliance handled, waste reduced.</p>
+        <ul>
+          <li><a href="/cleaning-services/recycling-and-waste-management/">Recycling and waste</a></li>
+          <li><a href="/cleaning-services/hygiene-services/">Hygiene services</a></li>
+          <li><a href="/cleaning-services/pest-control/">Pest control</a></li>
+          <li><a href="/cleaning-services/environmental-compliance/">Environmental compliance</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band soft" id="environment">
+  <div class="wrap env">
+    <div class="fig" aria-hidden="true">
+      <svg viewBox="0 0 520 320" preserveAspectRatio="xMidYMid meet">
+        <rect x="40" y="250" width="440" height="10" rx="5" fill="var(--line)"/>
+        <g fill="var(--mut)" opacity=".5"><rect x="70" y="120" width="90" height="130" rx="6"/></g>
+        <rect x="70" y="120" width="90" height="130" rx="6" fill="#7d7a6c"/><rect x="62" y="108" width="106" height="16" rx="4" fill="#5f5c50"/>
+        <text x="115" y="285" text-anchor="middle" font-size="15" fill="var(--mut)" font-family="Poppins">General waste</text>
+        <rect x="215" y="160" width="90" height="90" rx="6" fill="#0aa3a6"/><rect x="207" y="148" width="106" height="16" rx="4" fill="#0b4f52"/>
+        <text x="260" y="285" text-anchor="middle" font-size="15" fill="var(--mut)" font-family="Poppins">Recycling</text>
+        <rect x="360" y="200" width="90" height="50" rx="6" fill="#b08d57"/><rect x="352" y="188" width="106" height="16" rx="4" fill="#8a6a39"/>
+        <text x="405" y="285" text-anchor="middle" font-size="15" fill="var(--mut)" font-family="Poppins">Food and organics</text>
+        <path d="M120 90 C180 30 300 40 380 150" fill="none" stroke="#0aa3a6" stroke-width="4" stroke-dasharray="6 8"/>
+        <path d="M372 136 l10 16 l-18 2" fill="none" stroke="#0aa3a6" stroke-width="4" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <h2>Cleaner buildings, less going to landfill</h2>
+      <p class="mut" style="margin-top:14px">Waste segregation and recycling are part of every contract, not an add-on.</p>
+      <ul>
+        <li>ISO 14001 environmental management</li>
+        <li>Green Apple and Green World Award winners</li>
+        <li>Published 2026 Climate Action Plan</li>
+      </ul>
+      <a class="btn line" href="/about/environmental-social-governance/">Our ESG commitments</a>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="about">
+  <div class="wrap">
+    <blockquote>
+      <p>“We were extremely impressed how Key Enviro Solutions advise and communicate with their employees on sites, allowing them and us to execute complex projects with ease. We would highly recommend them to anyone looking for a reliable and competent cleaning partner.”</p>
+      <footer><b>Bill May</b>, Commercial Manager, Spectrum Recycling</footer>
+    </blockquote>
+    <div class="acc">
+      <div><b>Kimberly-Clark Professional</b><span>Golden Service Awards 2024 finalist, two categories</span></div>
+      <div><b>Safecontractor</b><span>Approved contractor</span></div>
+      <div><b>Partners</b><span>Complete Washroom Solutions</span></div>
+      <div><b>We support</b><span>British Heart Foundation, Cancer Research UK, Young Lewisham Project</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band soft" id="contact">
+  <div class="wrap">
+    <h2>Talk to the team</h2>
+    <p class="mut" style="margin-top:10px">One number for both offices. Tell us about your site and we'll come back with a quote.</p>
+    <div class="offices">
+      <div class="office">
+        <h3>London office</h3>
+        <p>3 Hanbury Drive, Bushwood<br>London E11 1GA</p>
+        <div class="row">
+          <a class="small" href="tel:+441622817999">01622 817 999</a>
+          <a class="small" href="https://www.google.com/maps/search/?api=1&query=3+Hanbury+Drive+London+E11+1GA">Get directions</a>
+        </div>
+      </div>
+      <div class="office">
+        <h3>Kent office</h3>
+        <p>109 Red Hill, Wateringbury<br>Maidstone ME18 5LA</p>
+        <div class="row">
+          <a class="small" href="tel:+441622817999">01622 817 999</a>
+          <a class="small" href="https://www.google.com/maps/dir/?api=1&destination=51.2586555,0.4279382">Get directions</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band cta">
+  <div class="wrap">
+    <div>
+      <h2>Get a quote for your site</h2>
+      <p>Tell us the size of the site, the hours and what needs doing.</p>
+    </div>
+    <div class="row">
+      <a class="btn gold" href="/get-a-quote/">Request a quote</a>
+      <a class="btn line" href="tel:+441622817999">01622 817 999</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band site">
+  <div class="wrap">
+    <div><h3>Key Enviro Solutions</h3><p>Commercial cleaning and facilities management across London and the South East.</p></div>
+    <div><h3>Company</h3><a href="/about/">About</a><br><a href="/about/#team-block">Meet the team</a><br><a href="/about/careers/">Careers</a><br><a href="/news-and-media/">News</a></div>
+    <div><h3>Policies</h3><a href="/privacy-policy/">Privacy policy</a><br><a href="/cookie-policy/">Cookie policy</a><br><a href="/gdpr/">GDPR</a><br><a href="/j-e-d-i-policy/">J.E.D.I. policy</a></div>
+    <div><h3>Contact</h3><a href="tel:+441622817999">01622 817 999</a><br><a href="mailto:service@keyenvirosolutions.com">Email us</a><br><a href="https://www.linkedin.com/company/key-enviro-solutions">LinkedIn</a></div>
+    <p class="base">Company number GB08169513. © 2026 Key Enviro Solutions.</p>
+  </div>
+</footer>
 </body>
 </html>
