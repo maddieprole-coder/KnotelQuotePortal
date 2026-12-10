@@ -31,6 +31,7 @@
   ];
   // Must match the Title column of the "KQP Sites" SharePoint list.
   var SITES = [
+    "Demo site",
     "1 Marsden St, Manc",
     "101 New Cavendish",
     "15 Hatfields",
