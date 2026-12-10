@@ -174,8 +174,8 @@
 
   // ---------- data: flows ----------
   function post(url, body) {
-    // Sent as a form field so the browser makes a "simple" request (no CORS preflight).
-    return fetch(url, { method: "POST", body: new URLSearchParams({ payload: JSON.stringify(body) }) })
+    // The flow's HTTP trigger only accepts JSON.
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .catch(function () { throw new Error("Couldn't reach the server. Check your connection and try again."); })
       .then(function (r) {
         return r.text().then(function (t) {
@@ -184,7 +184,7 @@
             if (out.code === "signin") { localStorage.removeItem(SK); location.href = PAGES.signIn + "?next=" + encodeURIComponent(location.pathname.split("/").pop() + location.search); }
             throw new Error(out.message || "That didn't work. Please try again.");
           }
-          if (!r.ok) throw new Error("The server returned an error (" + r.status + "). Please try again.");
+          if (!r.ok) throw new Error("The server returned an error (" + r.status + (out && out.error && out.error.message ? ": " + out.error.message : "") + "). Please try again.");
           if (!out) throw new Error("The server's reply couldn't be read.");
           return out;
         });
