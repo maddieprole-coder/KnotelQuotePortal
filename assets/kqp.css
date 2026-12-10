@@ -450,3 +450,12 @@ body.kqp-body main { display: block; }
 .kqp .mail .err { margin: 0 18px; }
 .kqp .mail .kq-alert { margin: 0 18px 12px; }
 .kqp .mail .mfoot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 0 18px 18px; }
+
+/* price type toggle (set price / hourly rate) */
+.kqp .price-card .ptype { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid rgba(255,255,255,.35); padding: 0; margin: 0 0 18px; }
+.kqp .price-card .ptype label { position: relative; cursor: pointer; margin: 0; }
+.kqp .price-card .ptype input { position: absolute; opacity: 0; }
+.kqp .price-card .ptype span { display: block; text-align: center; padding: 11px 8px; font-size: 14px; color: rgba(255,255,255,.75); }
+.kqp .price-card .ptype input:checked + span { background: var(--gold); color: #fff; }
+.kqp .price-card .ptype input:focus-visible + span { outline: 2px solid var(--gold-l); outline-offset: -2px; }
+.kqp .price-card .amt .per { font: 300 18px var(--sans); color: rgba(255,255,255,.75); }

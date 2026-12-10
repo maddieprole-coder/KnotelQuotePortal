@@ -142,6 +142,9 @@
   var hasPrice = function (q) { return q.price !== null && q.price !== undefined && q.price !== "" && !isNaN(+q.price); };
   var money = function (n) { return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(+n); };
   var moneyShort = function (n) { return money(n).replace(/\.00$/, ""); };
+  var isHourly = function (q) { return q.priceType === "Hourly"; };
+  var priceText = function (q) { return money(q.price) + (isHourly(q) ? " per hour" : ""); };
+  var fixedTotal = function (rows) { return rows.reduce(function (a, r) { return a + (isHourly(r) ? 0 : +r.price || 0); }, 0); };
   var fmtDate = function (v, long) {
     if (!v) return ""; var d = new Date(String(v).length === 10 ? v + "T00:00" : v);
     return isNaN(d) ? String(v) : d.toLocaleDateString("en-GB", long ? { day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "short", year: "numeric" });
@@ -207,6 +210,8 @@
     if (o.status && typeof o.status === "object") o.status = o.status.Value || o.status.value || "";
     o.status = o.status || "Submitted";
     if (!hasPrice(o)) o.price = null; else o.price = +o.price;
+    if (o.priceType && typeof o.priceType === "object") o.priceType = o.priceType.Value || o.priceType.value || "";
+    o.priceType = /hour/i.test(o.priceType || "") ? "Hourly" : "Fixed";
     return o;
   }
 
@@ -242,20 +247,20 @@
     myQuotes: function () { return DEMO ? wait(demoAll()) : callFlow("myQuotes").then(readQuotes); },
     managerQuotes: function () { return DEMO ? wait(demoAll()) : callFlow("managerQuotes").then(readQuotes); },
     allQuotes: function () { return DEMO ? wait(demoAll()) : callFlow("allQuotes").then(readQuotes); },
-    priceQuote: function (ref, price, notes, action) {
-      if (!DEMO) return callFlow("priceQuote", { reference: ref, price: String(price), notes: notes, mode: action });
+    priceQuote: function (ref, price, notes, action, priceType) {
+      if (!DEMO) return callFlow("priceQuote", { reference: ref, price: String(price), priceType: priceType, notes: notes, mode: action });
       var all = demoAll(), q = all.filter(function (x) { return x.ref === ref; })[0], now = new Date().toISOString();
       if (!q) return Promise.reject(new Error("Quote not found."));
       if (atHO(q)) return Promise.reject(new Error("This quote has already been sent to head office, so its price is locked."));
-      q.price = price; q.managerNotes = notes; q.pricedBy = USER.name; if (q.status === "Submitted" || !q.pricedOn) q.pricedOn = now;
+      q.price = price; q.priceType = priceType; q.managerNotes = notes; q.pricedBy = USER.name; if (q.status === "Submitted" || !q.pricedOn) q.pricedOn = now;
       q.status = action === "send" ? "Sent to head office" : "Priced"; if (action === "send") q.sentOn = now;
       demoSave(all); return wait({ ok: "true" });
     },
     issueQuote: function (ref, mail) {
-      if (!DEMO) return callFlow("issueQuote", { reference: ref, subject: mail.subject, message: mail.message, fileName: mail.fileName, fileContent: mail.fileContent });
+      if (!DEMO) return callFlow("issueQuote", { reference: ref, quoteNumber: mail.quoteNumber, subject: mail.subject, message: mail.message, fileName: mail.fileName, fileContent: mail.fileContent });
       var all = demoAll(), q = all.filter(function (x) { return x.ref === ref; })[0];
       if (!q || q.status !== "Sent to head office") return Promise.reject(new Error("Only quotes sent to head office can be issued."));
-      q.status = "Quote issued"; q.issuedOn = new Date().toISOString(); q.issuedBy = USER.name; q.issuedFile = q.ref + "." + mail.fileName.split(".").pop().toLowerCase();
+      q.status = "Quote issued"; q.quoteNumber = mail.quoteNumber; q.issuedOn = new Date().toISOString(); q.issuedBy = USER.name; q.issuedFile = q.ref + "." + mail.fileName.split(".").pop().toLowerCase();
       demoSave(all); return wait({ ok: "true" });
     }
   };
@@ -378,7 +383,7 @@
     var st = statusOf(q.status);
     return '<a class="qcard" href="' + link("quotes", q.ref) + '"><div class="top"><span class="ref">' + esc(q.ref) + '</span><span class="status st-' + st.css + '">' + esc(q.status) + "</span></div>" +
       "<h3>" + esc(q.service) + '</h3><div class="meta">' + esc(q.site) + " · " + esc(fmtDate(q.submittedOn)) + "</div>" +
-      (hasPrice(q) ? '<div class="price">' + esc(money(q.price)) + "</div>" : '<div class="price none">Waiting for a price</div>') + "</a>";
+      (hasPrice(q) ? '<div class="price">' + esc(priceText(q)) + "</div>" : '<div class="price none">Waiting for a price</div>') + "</a>";
   }
 
   function viewHome() {
@@ -525,7 +530,7 @@
             '<td class="c-svc"><span class="svc-n">' + esc(r.service) + '</span><span class="sub">Submitted ' + esc(fmtDate(r.submittedOn)) + "</span></td>" +
             (o.showContact ? '<td class="c-date">' + esc(r.contactName) + '<span class="sub">' + esc(r.company || "") + "</span></td>" : "") +
             '<td class="c-site">' + esc(r.site) + '</td><td class="c-status"><span class="status st-' + st.css + '">' + esc(r.status) + "</span></td>" +
-            '<td class="c-price num">' + (hasPrice(r) ? esc(money(r.price)) : '<span class="none">' + (o.noPriceText || "Not priced yet") + "</span>") + '</td><td class="c-chev">' + icon("chev", "chev") + "</td></tr>";
+            '<td class="c-price num">' + (hasPrice(r) ? esc(priceText(r)) : '<span class="none">' + (o.noPriceText || "Not priced yet") + "</span>") + '</td><td class="c-chev">' + icon("chev", "chev") + "</td></tr>";
         }).join("") + "</tbody></table>";
     };
     $("#tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; draw(); $('[data-t="' + tab + '"]').focus(); } });
@@ -560,7 +565,7 @@
       var sent = rows.filter(atHO);
       listView({ page: "manage", eyebrow: "Site manager", title: "Requests to price", rows: rows, showContact: true, defaultTab: toPrice ? "todo" : "all",
         intro: "Requests for your sites. Open a request to price it, then send it to head office.",
-        kpis: [["To price", String(toPrice), "gold"], ["Priced, not sent", String(priced)], ["Sent to head office", String(sent.length)], ["Value sent", moneyShort(sent.reduce(function (a, r) { return a + (+r.price || 0); }, 0))]],
+        kpis: [["To price", String(toPrice), "gold"], ["Priced, not sent", String(priced)], ["Sent to head office", String(sent.length)], ["Value sent", moneyShort(fixedTotal(sent))]],
         tabs: [{ id: "todo", label: "To price", test: function (r) { return r.status === "Submitted"; } }, { id: "priced", label: "Priced", test: function (r) { return r.status === "Priced"; } },
                { id: "sent", label: "Sent", test: atHO }, { id: "all", label: "All", test: function () { return true; } }],
         empty: '<div class="empty"><h2>No requests yet</h2><p>New requests for your sites will appear here.</p></div>' });
@@ -571,9 +576,9 @@
       var ref = params.get("ref"); if (ref) return viewDetail(rows, ref, "hq");
       var toIssue = rows.filter(function (r) { return r.status === "Sent to head office"; }), issued = rows.filter(function (r) { return r.status === "Quote issued"; });
       listView({ page: "hq", eyebrow: "Head office", title: "All quotes", rows: rows, showContact: true, siteFilter: true, defaultTab: toIssue.length ? "sent" : "all",
-        intro: "Every request across all sites. Prices are set by site managers and are read-only here. Open a received quote to send your quote document to the site manager.",
+        intro: "Every request across all sites. Prices are set by site managers and are read-only here. Open a received quote to send your quote document to the client.",
         kpis: [["Received, to issue", String(toIssue.length), "gold"], ["Issued", String(issued.length)],
-               ["Value issued", moneyShort(issued.reduce(function (a, r) { return a + (+r.price || 0); }, 0))], ["With site managers", String(rows.filter(function (r) { return !atHO(r); }).length)]],
+               ["Value issued", moneyShort(fixedTotal(issued))], ["With site managers", String(rows.filter(function (r) { return !atHO(r); }).length)]],
         tabs: [{ id: "sent", label: "To issue", test: function (r) { return r.status === "Sent to head office"; } }, { id: "issued", label: "Issued", test: function (r) { return r.status === "Quote issued"; } },
                { id: "pricing", label: "With site managers", test: function (r) { return !atHO(r); } }, { id: "all", label: "All", test: function () { return true; } }],
         empty: '<div class="empty"><h2>No quotes yet</h2></div>' });
@@ -583,25 +588,39 @@
   // ---- head office: send the quote document to the site manager ----
   var MAX_MB = 10, OK_EXT = ["docx", "doc", "pdf"];
   function composer(q) {
-    var mgr = q.pricedBy ? q.pricedBy.split(" ")[0] : "";
-    var msg = "Hi" + (mgr ? " " + mgr : "") + ",\n\nPlease find attached our quote " + q.ref + " for " + q.service + " at " + q.site +
-      (q.company ? " for " + q.company : q.contactName ? " for " + q.contactName : "") + ".\n\nThanks,\n" + USER.name + "\nHead office";
-    return '<section class="issue" aria-labelledby="mail-h"><h2 class="h-sec" id="mail-h">Send the quote to the site manager</h2>' +
-      '<p class="muted" style="margin:-6px 0 20px">Write the quote as usual, then drag the file in below. It\'s emailed to the site manager with the file attached, a copy is saved in SharePoint, and the quote is marked as issued.</p>' +
+    var mail = mailText(q, "");
+    return '<section class="issue" aria-labelledby="mail-h"><h2 class="h-sec" id="mail-h">Send the quote to the client</h2>' +
+      '<p class="muted" style="margin:-6px 0 20px">Write the quote as usual, then add its quote number and drag the file in below. It\'s emailed to the client with the file attached, and the request is marked as issued.</p>' +
       '<form class="mail" id="mail" novalidate>' +
-      '<div class="mrow"><span class="ml">To</span><span>' + (q.pricedBy ? esc(q.pricedBy) + ", " : "") + "site manager for " + esc(q.site) + "</span></div>" +
+      '<div class="mrow"><span class="ml">To</span><span>' + esc(q.contactName || "The client") + (q.email ? " (" + esc(q.email) + ")" : "") + "</span></div>" +
       '<div class="mrow"><span class="ml">Cc</span><span>You (' + esc(USER.email) + ")</span></div>" +
-      '<div class="mrow"><label class="ml" for="m-subj">Subject</label><input class="input" id="m-subj" value="' + esc("Quote " + q.ref + " – " + q.service + ", " + q.site) + '"></div>' +
-      '<label class="sr" for="m-msg">Message</label><textarea class="input" id="m-msg">' + esc(msg) + "</textarea>" +
+      '<div class="mrow"><label class="ml" for="m-num">Quote no.</label><input class="input" id="m-num" placeholder="The number on your quote document" autocomplete="off"></div>' +
+      '<div class="err" data-err="num" style="margin:-4px 0 8px"></div>' +
+      '<div class="mrow"><label class="ml" for="m-subj">Subject</label><input class="input" id="m-subj" value="' + esc(mail.subject) + '"></div>' +
+      '<label class="sr" for="m-msg">Message</label><textarea class="input" id="m-msg">' + esc(mail.message) + "</textarea>" +
       '<div class="drop" id="m-drop" role="button" tabindex="0" aria-describedby="m-drop-h">' + icon("upload") +
       '<div><b>Drag the quote file here</b> or <span class="link">choose a file</span><div class="hint" id="m-drop-h">Word or PDF, up to ' + MAX_MB + " MB</div></div>" +
       '<input type="file" id="m-file" accept=".docx,.doc,.pdf" hidden></div>' +
       '<div class="att" id="m-att" hidden>' + icon("file") + '<span id="m-att-n"></span><button type="button" class="link" data-act="unattach">Remove</button></div>' +
       '<div class="err" data-err="file"></div><div class="kq-alert" id="m-alert" role="alert" hidden></div>' +
-      '<div class="mfoot"><button type="submit" class="btn btn-gold" id="m-send">Send to site manager ' + icon("arrow") + '</button><span class="hint">The price can\'t be changed.</span></div></form></section>';
+      '<div class="mfoot"><button type="submit" class="btn btn-gold" id="m-send">Send to client ' + icon("arrow") + '</button><span class="hint">The price can\'t be changed.</span></div></form></section>';
+  }
+  function mailText(q, num) {
+    var first = q.contactName ? String(q.contactName).split(" ")[0] : "";
+    return { subject: (num ? "Quote " + num : "Your quote") + " – " + q.service + ", " + q.site,
+      message: "Hi" + (first ? " " + first : "") + ",\n\nPlease find attached " + (num ? "quote " + num : "our quote") + " for " + q.service + " at " + q.site +
+        " (your request " + q.ref + ").\n\nAny questions, just reply to this email.\n\nThanks,\n" + USER.name + "\nKey Enviro Solutions" };
   }
   function wireComposer(q) {
     var f = $("#mail"), drop = $("#m-drop"), input = $("#m-file"), file = null, errEl = $('[data-err="file"]');
+    var num = $("#m-num"), subj = $("#m-subj"), msg = $("#m-msg"), last = mailText(q, "");
+    num.addEventListener("input", function () {
+      $('[data-err="num"]').textContent = ""; num.classList.remove("bad");
+      var next = mailText(q, num.value.trim());
+      if (subj.value === last.subject) subj.value = next.subject;   // only update text that hasn't been edited by hand
+      if (msg.value === last.message) msg.value = next.message;
+      last = next;
+    });
     var size = function (n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; };
     var pick = function (x) {
       errEl.textContent = "";
@@ -621,13 +640,15 @@
     $("[data-act=unattach]").onclick = function () { file = null; $("#m-att").hidden = true; drop.hidden = false; drop.focus(); };
     f.onsubmit = function (e) {
       e.preventDefault(); $("#m-alert").hidden = true;
+      var qn = num.value.trim();
+      if (!qn) { $('[data-err="num"]').textContent = "Enter the quote number from your quote document."; num.classList.add("bad"); num.focus(); return; }
       if (!file) { errEl.textContent = "Add the quote file first."; drop.focus(); return; }
-      if (!confirm("Email " + file.name + " to the site manager and mark " + q.ref + " as issued?")) return;
+      if (!confirm("Email quote " + qn + " (" + file.name + ") to " + (q.email || "the client") + " and mark " + q.ref + " as issued?")) return;
       var btn = $("#m-send"); btn.disabled = true; btn.innerHTML = "Sending…";
       new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(",")[1] || ""); }; r.onerror = function () { rej(new Error("The file couldn't be read.")); }; r.readAsDataURL(file); })
-        .then(function (b64) { return api.issueQuote(q.ref, { subject: $("#m-subj").value.trim() || ("Quote " + q.ref), message: $("#m-msg").value, fileName: file.name, fileContent: b64 }); })
-        .then(function () { toast(q.ref + " sent to the site manager."); setTimeout(function () { location.href = link("hq", q.ref); }, 900); })
-        .catch(function (err) { btn.disabled = false; btn.innerHTML = "Send to site manager " + icon("arrow"); var a = $("#m-alert"); a.textContent = err.message; a.hidden = false; });
+        .then(function (b64) { return api.issueQuote(q.ref, { quoteNumber: qn, subject: subj.value.trim() || ("Quote " + qn), message: msg.value, fileName: file.name, fileContent: b64 }); })
+        .then(function () { toast("Quote " + qn + " sent to the client."); setTimeout(function () { location.href = link("hq", q.ref); }, 900); })
+        .catch(function (err) { btn.disabled = false; btn.innerHTML = "Send to client " + icon("arrow"); var a = $("#m-alert"); a.textContent = err.message; a.hidden = false; });
     };
   }
 
@@ -645,7 +666,9 @@
     var card;
     if (canEdit) {
       card = '<form class="price-card on-dark" id="pf" novalidate><img class="swirl" src="' + IMG.swirl + '" alt=""><div class="k">Price this request</div>' +
-        '<div class="field" style="margin-top:16px"><label for="p-amt">Price (£, excl. VAT)</label><div class="money"><span>£</span><input class="input" id="p-amt" type="number" min="0" step="0.01" inputmode="decimal" value="' + (hasPrice(q) ? esc(q.price) : "") + '"></div><div class="err" data-err="price"></div></div>' +
+        '<fieldset class="ptype" style="margin-top:16px"><legend class="sr">How is it charged?</legend>' +
+        [["Fixed", "Set price"], ["Hourly", "Hourly rate"]].map(function (t) { return '<label><input type="radio" name="ptype" value="' + t[0] + '"' + (q.priceType === t[0] ? " checked" : "") + "><span>" + t[1] + "</span></label>"; }).join("") + "</fieldset>" +
+        '<div class="field"><label for="p-amt" id="p-lbl">' + (isHourly(q) ? "Rate per hour (£, excl. VAT)" : "Price (£, excl. VAT)") + '</label><div class="money"><span>£</span><input class="input" id="p-amt" type="number" min="0" step="0.01" inputmode="decimal" value="' + (hasPrice(q) ? esc(q.price) : "") + '"></div><div class="err" data-err="price"></div></div>' +
         '<div class="field"><label for="p-notes">Notes for the client <span class="opt" style="color:rgba(255,255,255,.6)">(optional)</span></label><textarea class="input" id="p-notes" style="min-height:110px">' + esc(q.managerNotes || "") + "</textarea></div>" +
         '<div class="kq-alert" id="p-alert" role="alert" hidden style="background:#3a1512;color:#fff"></div>' +
         '<div class="btns"><button type="button" class="btn btn-gold" data-act="send">Send to head office ' + icon("arrow") + '</button><button type="submit" class="btn btn-line light">Save price</button></div>' +
@@ -653,13 +676,13 @@
     } else {
       var lockMsg = page === "hq" ? "Set by the site manager. Head office can view this price but not change it." : page === "manage" ? "Sent to head office. The price is now locked." : "";
       card = '<div class="price-card on-dark"><img class="swirl" src="' + IMG.swirl + '" alt=""><div class="k">' + (hasPrice(q) ? "Quoted price" : "Price") + "</div>" +
-        (hasPrice(q) ? '<div class="amt">' + esc(money(q.price)) + '</div><div class="vat">Excluding VAT' + (q.frequency && q.frequency !== "One-off" && q.frequency !== "Not sure" ? " · " + esc(q.frequency.toLowerCase()) : "") + "</div>"
+        (hasPrice(q) ? '<div class="amt">' + esc(money(q.price)) + (isHourly(q) ? '<small class="per"> per hour</small>' : "") + '</div><div class="vat">' + (isHourly(q) ? "Hourly rate, excluding VAT" : "Set price, excluding VAT") + (q.frequency && q.frequency !== "One-off" && q.frequency !== "Not sure" ? " · " + esc(q.frequency.toLowerCase()) : "") + "</div>"
           : '<div class="amt none">Your site manager is reviewing this request. You\'ll get an email when it\'s priced.</div>') +
         (q.managerNotes ? '<hr><div class="k" style="margin-bottom:8px">Notes from the site manager</div><div class="mn">' + esc(q.managerNotes) + "</div>" : "") +
         (q.pricedBy ? '<hr><div class="vat">Priced by ' + esc(q.pricedBy) + "</div>" : "") +
         (lockMsg && hasPrice(q) ? '<div class="lock">' + icon("lock") + "<span>" + lockMsg + "</span></div>" : "") +
-        (q.status === "Quote issued" ? '<hr><div class="vat">Quote issued' + (q.issuedOn ? " " + esc(fmtDate(q.issuedOn, true)) : "") + (q.issuedBy ? " by " + esc(q.issuedBy) : "") +
-          (page !== "quotes" ? ". " + (q.issuedFile ? esc(q.issuedFile) : "The quote document") + " was emailed to the site manager." : "") + "</div>" : "") + "</div>";
+        (q.status === "Quote issued" ? '<hr><div class="vat">' + (q.quoteNumber ? "Quote " + esc(q.quoteNumber) + " issued" : "Quote issued") + (q.issuedOn ? " " + esc(fmtDate(q.issuedOn, true)) : "") + (q.issuedBy ? " by " + esc(q.issuedBy) : "") +
+          (page !== "quotes" ? ". " + (q.issuedFile ? esc(q.issuedFile) : "The quote document") + " was emailed to the client." : "") + "</div>" : "") + "</div>";
     }
     setMain(pageHead({ crumb: '<a href="' + PAGES[page] + '">' + backTxt + "</a> / " + esc(q.ref), eyebrow: esc(q.ref) + " · " + esc(q.site), title: esc(q.service),
         intro: "Submitted " + esc(fmtDate(q.submittedOn, true)) + (page !== "quotes" ? " by " + esc(q.contactName) + (q.company ? ", " + esc(q.company) : "") : ""),
@@ -674,6 +697,8 @@
     if (!canEdit) return;
     var pf = $("#pf"), amt = $("#p-amt");
     amt.addEventListener("input", function () { amt.classList.remove("bad"); $('[data-err="price"]').textContent = ""; });
+    var ptype = function () { var c = $('input[name="ptype"]:checked', pf); return c ? c.value : "Fixed"; };
+    $$('input[name="ptype"]', pf).forEach(function (r) { r.addEventListener("change", function () { $("#p-lbl").textContent = ptype() === "Hourly" ? "Rate per hour (£, excl. VAT)" : "Price (£, excl. VAT)"; }); });
     var readPrice = function () {
       var v = amt.value.trim(), err = $('[data-err="price"]');
       if (v === "" || isNaN(+v) || +v <= 0) { err.textContent = "Enter a price greater than £0."; amt.classList.add("bad"); amt.focus(); return null; }
@@ -682,9 +707,10 @@
     var busy = function (on) { $$("button", pf).forEach(function (b) { b.disabled = on; }); };
     var submit = function (action) {
       var p = readPrice(); if (p == null) return;
-      if (action === "send" && !confirm("Send " + q.ref + " to head office at " + money(p) + "? You won't be able to change the price after this.")) return;
+      var pt = ptype();
+      if (action === "send" && !confirm("Send " + q.ref + " to head office at " + priceText({ price: p, priceType: pt }) + "? You won't be able to change the price after this.")) return;
       busy(true); $("#p-alert").hidden = true;
-      api.priceQuote(q.ref, p, $("#p-notes").value.trim(), action).then(function () {
+      api.priceQuote(q.ref, p, $("#p-notes").value.trim(), action, pt).then(function () {
         toast(action === "send" ? q.ref + " sent to head office." : "Price saved. The client can now see it.");
         setTimeout(function () { location.href = link("manage", q.ref); }, action === "send" ? 900 : 700);
       }).catch(function (err) { busy(false); var a = $("#p-alert"); a.textContent = err.message; a.hidden = false; });
