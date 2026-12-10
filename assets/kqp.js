@@ -102,6 +102,14 @@
     return { name: name, first: name.split(" ")[0] || "there", email: u.email || "", phone: u.phone || "", company: u.company || "", role: roleOf(u.role) };
   })(SESSION.user) : null;
   if (SESSION) saveAccount(SESSION);
+  var TK = "kqp.testkey.v1";
+  (function () {
+    var q = new URLSearchParams(location.search), k = q.get("testkey");
+    if (k === null) return;
+    if (k === "off" || !k) localStorage.removeItem(TK); else localStorage.setItem(TK, k);
+    q.delete("testkey"); history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : "") + location.hash);
+  })();
+  var TEST_KEY = localStorage.getItem(TK) || "";
   var ACCOUNTS = readAccounts();
   var roleName = function (r) { return r === "hq" ? "Head office" : r === "manager" ? "Site manager" : "Client"; };
   var homeFor = function (u) { return !u ? "index.html" : u.role === "hq" ? PAGES.hq : u.role === "manager" ? PAGES.manage : PAGES.home; };
@@ -134,14 +142,29 @@
       '<div class="bottom"><span>Knotel Quote Portal · Key Enviro Solutions</span><span>&copy; ' + new Date().getFullYear() + "</span></div></div></footer></div>";
 
     var keys = Object.keys(ACCOUNTS);
-    if (USER && keys.length > 1) {
-      var bar = document.createElement("div"); bar.className = "kqp"; bar.innerHTML = '<nav class="role-tab" aria-label="Switch role"><span class="rt-l">View as</span>' +
-        keys.map(function (k) { var u = ACCOUNTS[k].user, cur = k === USER.email.toLowerCase();
-          return '<button type="button" data-switch="' + e(k) + '"' + (cur ? ' aria-current="true"' : "") + ' title="' + e(u.email) + '">' + e(roleName(roleOf(u.role))) + "</button>"; }).join("") +
-        '<a href="' + PAGES.signIn + '?add=1" title="Sign in to another account" aria-label="Sign in to another account">+</a></nav>';
+    if (TEST_KEY || (USER && keys.length > 1)) {
+      var bar = document.createElement("div"); bar.className = "kqp";
+      bar.innerHTML = '<nav class="role-tab" aria-label="Switch role"><span class="rt-l">' + (TEST_KEY ? "Test · view as" : "View as") + "</span>" +
+        (TEST_KEY ? [["client", "Client"], ["manager", "Site manager"], ["hq", "Head office"]].map(function (r) {
+            return '<button type="button" data-test-role="' + r[1] + '"' + (USER && USER.role === r[0] ? ' aria-current="true"' : "") + ">" + r[1] + "</button>"; }).join("") +
+            '<button type="button" data-test-off title="Turn off test mode in this browser" aria-label="Turn off test mode">×</button>'
+          : keys.map(function (k) { var u = ACCOUNTS[k].user, cur = k === USER.email.toLowerCase();
+              return '<button type="button" data-switch="' + e(k) + '"' + (cur ? ' aria-current="true"' : "") + ' title="' + e(u.email) + '">' + e(roleName(roleOf(u.role))) + "</button>"; }).join("") +
+            '<a href="' + PAGES.signIn + '?add=1" title="Sign in to another account" aria-label="Sign in to another account">+</a>') + "</nav>";
       document.body.appendChild(bar); document.body.style.paddingBottom = "76px";
     }
+    var useAccount = function (x) { saveAccount(x); localStorage.setItem(SK, JSON.stringify(x)); location.href = homeFor({ role: roleOf(x.user.role) }); };
     document.addEventListener("click", function (ev) {
+      if (ev.target.closest("[data-test-off]")) { localStorage.removeItem(TK); location.reload(); return; }
+      var t = ev.target.closest("[data-test-role]");
+      if (t) {
+        var want = roleOf(t.dataset.testRole), have = readAccounts();
+        var k = Object.keys(have).filter(function (k) { return roleOf(have[k].user.role) === want; })[0];
+        if (k) { useAccount(have[k]); return; }
+        t.disabled = true; t.textContent = "Signing in…";
+        testSignIn(t.dataset.testRole).then(useAccount).catch(function (err) { alert(err.message); location.reload(); });
+        return;
+      }
       var b = ev.target.closest("[data-switch]"); if (!b) return; ev.preventDefault();
       var x = readAccounts()[b.dataset.switch];
       if (!x) { location.href = PAGES.signIn + "?add=1"; return; }
@@ -318,6 +341,14 @@
     var all = demoAll(), q = all.filter(function (x) { return x.ref === ref; })[0];
     if (!q || from.indexOf(q.status) < 0) return Promise.reject(new Error("This can't be done at this stage."));
     apply(q, new Date().toISOString()); demoSave(all); return wait({ ok: "true" });
+  }
+
+  function testSignIn(role) {
+    if (DEMO) {
+      var em = { "Client": "jo.smith@example.com", "Site manager": "sam.manager@example.com", "Head office": "alex.headoffice@example.com" }[role];
+      return auth.verify("demo-test", "123456", em).then(function (o) { return { token: o.token, expires: o.expires, user: o.user }; });
+    }
+    return post(FLOWS.signIn, { action: "testSignIn", testKey: TEST_KEY, role: role }).then(function (o) { return { token: o.token, expires: o.expires, user: o.user }; });
   }
 
   var auth = {
