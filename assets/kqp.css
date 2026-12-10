@@ -459,3 +459,14 @@ body.kqp-body main { display: block; }
 .kqp .price-card .ptype input:checked + span { background: var(--gold); color: #fff; }
 .kqp .price-card .ptype input:focus-visible + span { outline: 2px solid var(--gold-l); outline-offset: -2px; }
 .kqp .price-card .amt .per { font: 300 18px var(--sans); color: rgba(255,255,255,.75); }
+
+/* jobs: accepted, booked, completed, invoiced */
+.kqp .st-accepted { --dot: var(--ok); background: #edf6f0; }
+.kqp .st-booked { --dot: #3b6ea5; background: #eaf1f8; }
+.kqp .st-completed { --dot: var(--gold); background: var(--gold-soft); }
+.kqp .st-invoiced { --dot: var(--soft); background: #f1f1f1; }
+.kqp .timeline { row-gap: 26px; }
+.kqp .jobp { margin-bottom: 40px; }
+.kqp .jobf .jrow { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; }
+.kqp .jobf .jbtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+@media (max-width: 640px) { .kqp .jobf .jrow { grid-template-columns: 1fr 1fr; } .kqp .jobf .jrow .field:first-child { grid-column: 1 / -1; } }

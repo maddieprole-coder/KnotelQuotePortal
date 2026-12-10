@@ -68,7 +68,11 @@
     { id: "Submitted",           css: "submitted", step: 0 },
     { id: "Priced",              css: "priced",    step: 1 },
     { id: "Sent to head office", css: "sent",      step: 2 },
-    { id: "Quote issued",        css: "issued",    step: 3 }
+    { id: "Quote issued",        css: "issued",    step: 3 },
+    { id: "Accepted",            css: "accepted",  step: 4 },
+    { id: "Booked",              css: "booked",    step: 5 },
+    { id: "Completed",           css: "completed", step: 6 },
+    { id: "Invoiced",            css: "invoiced",  step: 7 }
   ];
   // ======================================================
 
@@ -92,7 +96,7 @@
   // ---------- header and footer (on every page) ----------
   (function chrome() {
     var e = function (x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-    var links = !USER ? [[PAGES.signIn, "Sign in"]] : USER.role === "hq" ? [[PAGES.hq, "All quotes"]] : USER.role === "manager" ? [[PAGES.manage, "Requests to price"]]
+    var links = !USER ? [[PAGES.signIn, "Sign in"]] : USER.role === "hq" ? [[PAGES.hq, "All quotes"], [PAGES.hq + "?tab=invoice", "Invoices"]] : USER.role === "manager" ? [[PAGES.manage, "Requests to price"], [PAGES.manage + "?tab=jobs", "Jobs"]]
       : [[PAGES.home, "Home"], [PAGES.request, "Request a quote"], [PAGES.quotes, "My quotes"]];
     var nav = links.map(function (l) { return '<a href="' + l[0] + '">' + l[1] + "</a>"; }).join("");
     var initials = USER ? USER.name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join("") : "";
@@ -137,13 +141,19 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var svcById = function (id) { return SERVICES.filter(function (s) { return s.id === id; })[0]; };
-  var atHO = function (r) { return r.status === "Sent to head office" || r.status === "Quote issued"; };
+  var atHO = function (r) { return statusOf(r.status).step >= 2; };   // priced and sent on: the price is locked
+  var is = function () { var a = arguments; return function (r) { return Array.prototype.indexOf.call(a, r.status) >= 0; }; };
   var statusOf = function (s) { return STATUSES.filter(function (x) { return x.id === s; })[0] || STATUSES[0]; };
   var hasPrice = function (q) { return q.price !== null && q.price !== undefined && q.price !== "" && !isNaN(+q.price); };
   var money = function (n) { return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(+n); };
   var moneyShort = function (n) { return money(n).replace(/\.00$/, ""); };
   var isHourly = function (q) { return q.priceType === "Hourly"; };
   var priceText = function (q) { return money(q.price) + (isHourly(q) ? " per hour" : ""); };
+  var jobText = function (q) {
+    if (!q.jobDate) return "";
+    var d = new Date(q.jobDate + "T00:00"), day = isNaN(d) ? q.jobDate : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+    return day + (q.jobStart ? ", " + q.jobStart + (q.jobEnd ? "–" + q.jobEnd : "") : "");
+  };
   var fixedTotal = function (rows) { return rows.reduce(function (a, r) { return a + (isHourly(r) ? 0 : +r.price || 0); }, 0); };
   var fmtDate = function (v, long) {
     if (!v) return ""; var d = new Date(String(v).length === 10 ? v + "T00:00" : v);
@@ -256,6 +266,12 @@
       q.status = action === "send" ? "Sent to head office" : "Priced"; if (action === "send") q.sentOn = now;
       demoSave(all); return wait({ ok: "true" });
     },
+    acceptQuote: function (ref) { return step(ref, "acceptQuote", {}, ["Quote issued"], function (q, now) { q.status = "Accepted"; q.acceptedOn = now; }); },
+    bookJob: function (ref, job) {
+      return step(ref, "bookJob", job, ["Accepted", "Booked"], function (q, now) { q.status = "Booked"; q.jobDate = job.jobDate; q.jobStart = job.jobStart; q.jobEnd = job.jobEnd; q.bookedOn = now; });
+    },
+    completeJob: function (ref) { return step(ref, "completeJob", {}, ["Booked"], function (q, now) { q.status = "Completed"; q.completedOn = now; }); },
+    markInvoiced: function (ref) { return step(ref, "markInvoiced", {}, ["Completed"], function (q, now) { q.status = "Invoiced"; q.invoicedOn = now; q.invoicedBy = USER.name; }); },
     issueQuote: function (ref, mail) {
       if (!DEMO) return callFlow("issueQuote", { reference: ref, quoteNumber: mail.quoteNumber, subject: mail.subject, message: mail.message, fileName: mail.fileName, fileContent: mail.fileContent });
       var all = demoAll(), q = all.filter(function (x) { return x.ref === ref; })[0];
@@ -264,6 +280,14 @@
       demoSave(all); return wait({ ok: "true" });
     }
   };
+
+  // one step of the job: the flow in live mode, local data in demo mode
+  function step(ref, action, inputs, from, apply) {
+    if (!DEMO) return callFlow(action, Object.assign({ reference: ref }, inputs));
+    var all = demoAll(), q = all.filter(function (x) { return x.ref === ref; })[0];
+    if (!q || from.indexOf(q.status) < 0) return Promise.reject(new Error("This can't be done at this stage."));
+    apply(q, new Date().toISOString()); demoSave(all); return wait({ ok: "true" });
+  }
 
   var auth = {
     start: function (email) {
@@ -510,7 +534,7 @@
 
   // ---- lists ----
   function listView(o) {
-    var tab = o.defaultTab || "all", q = "", siteF = "";
+    var want = params.get("tab"), tab = o.tabs.some(function (t) { return t.id === want; }) ? want : (o.defaultTab || "all"), q = "", siteF = "";
     setMain(pageHead({ eyebrow: o.eyebrow, title: o.title, intro: o.intro, right: o.cta, kpis: o.kpis }) +
       '<div class="wrap"><div class="toolbar"><div class="tabs" role="group" aria-label="Filter by status" id="tabs"></div><div class="filters">' +
       (o.siteFilter ? '<label class="sr" for="sitef">Site</label><select class="input" id="sitef"><option value="">All sites</option>' + uniq(o.rows.map(function (r) { return r.site; })).map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("") + "</select>" : "") +
@@ -554,7 +578,8 @@
       listView({ page: "quotes", eyebrow: "My quotes", title: "Your quote requests", rows: rows, noPriceText: "Waiting for a price",
         intro: 'Requests sent from <strong style="color:#fff">' + esc(USER.email) + "</strong>. Select one to see the details.",
         cta: '<a class="btn btn-gold" href="' + PAGES.request + '">Request a quote ' + icon("arrow") + "</a>",
-        tabs: [{ id: "all", label: "All", test: function () { return true; } }, { id: "open", label: "Waiting for a price", test: function (r) { return r.status === "Submitted"; } }, { id: "priced", label: "Priced", test: function (r) { return r.status !== "Submitted"; } }],
+        tabs: [{ id: "all", label: "All", test: function () { return true; } }, { id: "open", label: "Waiting for a price", test: function (r) { return r.status === "Submitted"; } },
+               { id: "accept", label: "To accept", test: is("Quote issued") }, { id: "jobs", label: "Booked", test: is("Accepted", "Booked") }, { id: "done", label: "Completed", test: is("Completed", "Invoiced") }],
         empty: '<div class="empty"><h2>No quote requests yet</h2><p>When you send a request it will appear here, with its status and price.</p><a class="btn btn-gold" href="' + PAGES.request + '">Request a quote ' + icon("arrow") + "</a></div>" });
     });
   }
@@ -562,24 +587,27 @@
     load(api.managerQuotes, function (rows) {
       var ref = params.get("ref"); if (ref) return viewDetail(rows, ref, "manage");
       var toPrice = rows.filter(function (r) { return r.status === "Submitted"; }).length, priced = rows.filter(function (r) { return r.status === "Priced"; }).length;
-      var sent = rows.filter(atHO);
+      var toBook = rows.filter(is("Accepted")).length, booked = rows.filter(is("Booked")).length;
       listView({ page: "manage", eyebrow: "Site manager", title: "Requests to price", rows: rows, showContact: true, defaultTab: toPrice ? "todo" : "all",
-        intro: "Requests for your sites. Open a request to price it, then send it to head office.",
-        kpis: [["To price", String(toPrice), "gold"], ["Priced, not sent", String(priced)], ["Sent to head office", String(sent.length)], ["Value sent", moneyShort(fixedTotal(sent))]],
+        intro: "Requests for your sites. Price them and send them to head office. When a client accepts a quote, book the job and mark it as completed when it's done.",
+        kpis: [["To price", String(toPrice), "gold"], ["Priced, not sent", String(priced)], ["Jobs to book", String(toBook), toBook ? "gold" : ""], ["Jobs booked", String(booked)]],
         tabs: [{ id: "todo", label: "To price", test: function (r) { return r.status === "Submitted"; } }, { id: "priced", label: "Priced", test: function (r) { return r.status === "Priced"; } },
-               { id: "sent", label: "Sent", test: atHO }, { id: "all", label: "All", test: function () { return true; } }],
+               { id: "sent", label: "With head office", test: is("Sent to head office", "Quote issued") },
+               { id: "jobs", label: "Jobs to book", test: is("Accepted") }, { id: "booked", label: "Booked", test: is("Booked") }, { id: "done", label: "Completed", test: is("Completed", "Invoiced") },
+               { id: "all", label: "All", test: function () { return true; } }],
         empty: '<div class="empty"><h2>No requests yet</h2><p>New requests for your sites will appear here.</p></div>' });
     });
   }
   function viewHQ() {
     load(api.allQuotes, function (rows) {
       var ref = params.get("ref"); if (ref) return viewDetail(rows, ref, "hq");
-      var toIssue = rows.filter(function (r) { return r.status === "Sent to head office"; }), issued = rows.filter(function (r) { return r.status === "Quote issued"; });
+      var toIssue = rows.filter(is("Sent to head office")), toInvoice = rows.filter(is("Completed")), invoiced = rows.filter(is("Invoiced"));
       listView({ page: "hq", eyebrow: "Head office", title: "All quotes", rows: rows, showContact: true, siteFilter: true, defaultTab: toIssue.length ? "sent" : "all",
-        intro: "Every request across all sites. Prices are set by site managers and are read-only here. Open a received quote to send your quote document to the client.",
-        kpis: [["Received, to issue", String(toIssue.length), "gold"], ["Issued", String(issued.length)],
-               ["Value issued", moneyShort(fixedTotal(issued))], ["With site managers", String(rows.filter(function (r) { return !atHO(r); }).length)]],
-        tabs: [{ id: "sent", label: "To issue", test: function (r) { return r.status === "Sent to head office"; } }, { id: "issued", label: "Issued", test: function (r) { return r.status === "Quote issued"; } },
+        intro: "Every request across all sites. Prices are set by site managers and are read-only here. Open a received quote to send your quote document to the client, or a completed job to mark it as invoiced.",
+        kpis: [["Quotes to issue", String(toIssue.length), "gold"], ["Jobs to invoice", String(toInvoice.length), toInvoice.length ? "gold" : ""],
+               ["Invoiced", String(invoiced.length)], ["With site managers", String(rows.filter(function (r) { return !atHO(r); }).length)]],
+        tabs: [{ id: "sent", label: "To issue", test: is("Sent to head office") }, { id: "issued", label: "Issued", test: is("Quote issued", "Accepted", "Booked") },
+               { id: "invoice", label: "To invoice", test: is("Completed") }, { id: "invoiced", label: "Invoiced", test: is("Invoiced") },
                { id: "pricing", label: "With site managers", test: function (r) { return !atHO(r); } }, { id: "all", label: "All", test: function () { return true; } }],
         empty: '<div class="empty"><h2>No quotes yet</h2></div>' });
     });
@@ -652,6 +680,53 @@
     };
   }
 
+  // ---- jobs: client accepts, manager books and completes, head office marks invoiced ----
+  function jobPanel(q, page) {
+    var box = function (title, intro, body) { return '<section class="issue jobp" aria-labelledby="job-h"><h2 class="h-sec" id="job-h">' + title + "</h2>" + (intro ? '<p class="muted" style="margin:-6px 0 20px">' + intro + "</p>" : "") + body + '<div class="kq-alert" id="j-alert" role="alert" hidden></div></section>'; };
+    if (page === "quotes" && q.status === "Quote issued")
+      return box("Accept this quote", "We've emailed you quote" + (q.quoteNumber ? " " + esc(q.quoteNumber) : "") + ". If you're happy with it, accept it here and your site manager will book in the job.",
+        '<button class="btn btn-gold" data-job="accept">Accept quote ' + icon("arrow") + "</button>");
+    if (page === "manage" && (q.status === "Accepted" || q.status === "Booked")) {
+      var booked = q.status === "Booked";
+      return box(booked ? "Job booked" : "Book the job", booked ? "Booked for <strong>" + esc(jobText(q)) + "</strong>. Change the date below if you need to, or mark the job as completed once it's done."
+          : "The client has accepted the quote. Choose a date and time. You'll get a calendar invite, and the client is emailed the date.",
+        '<form class="jobf" id="jobf" novalidate><div class="jrow">' +
+        '<div class="field"><label for="j-date">Date</label><input class="input" type="date" id="j-date" value="' + esc(q.jobDate || "") + '" min="' + todayISO() + '"></div>' +
+        '<div class="field"><label for="j-start">Start</label><input class="input" type="time" id="j-start" value="' + esc(q.jobStart || "") + '"></div>' +
+        '<div class="field"><label for="j-end">Finish</label><input class="input" type="time" id="j-end" value="' + esc(q.jobEnd || "") + '"></div></div>' +
+        '<div class="err" data-err="job"></div><div class="jbtns"><button type="submit" class="btn ' + (booked ? "btn-line" : "btn-gold") + '">' + (booked ? "Change date" : "Book job " + icon("arrow")) + "</button>" +
+        (booked ? '<button type="button" class="btn btn-gold" data-job="complete">Mark as completed ' + icon("arrow") + "</button>" : "") + "</div></form>");
+    }
+    if (page === "hq" && q.status === "Completed")
+      return box("Ready to invoice", "The site manager marked this job as completed" + (q.completedOn ? " on " + esc(fmtDate(q.completedOn, true)) : "") + ". Raise the invoice in Xero, then mark it as invoiced here.",
+        '<button class="btn btn-gold" data-job="invoice">Mark as invoiced ' + icon("arrow") + "</button>");
+    return "";
+  }
+  function wireJobPanel(q, page) {
+    var back = function (msg) { toast(msg); setTimeout(function () { location.href = link(page, q.ref); }, 900); };
+    var fail = function (btn, html) { return function (err) { btn.disabled = false; btn.innerHTML = html; var a = $("#j-alert"); a.textContent = err.message; a.hidden = false; }; };
+    var run = function (btn, confirmText, call, done) {
+      if (confirmText && !confirm(confirmText)) return;
+      var html = btn.innerHTML; btn.disabled = true; btn.innerHTML = "Saving…"; $("#j-alert").hidden = true;
+      call().then(function () { back(done); }).catch(fail(btn, html));
+    };
+    var acc = $("[data-job=accept]"), inv = $("[data-job=invoice]"), done = $("[data-job=complete]");
+    if (acc) acc.onclick = function () { run(acc, "Accept quote " + (q.quoteNumber || q.ref) + " for " + q.service + " at " + q.site + "?", function () { return api.acceptQuote(q.ref); }, "Quote accepted. Your site manager will book the job."); };
+    if (inv) inv.onclick = function () { run(inv, "Mark " + q.ref + " as invoiced?", function () { return api.markInvoiced(q.ref); }, q.ref + " marked as invoiced."); };
+    if (done) done.onclick = function () { run(done, "Mark " + q.ref + " as completed? Head office will be emailed to invoice it.", function () { return api.completeJob(q.ref); }, q.ref + " marked as completed."); };
+    var f = $("#jobf"); if (!f) return;
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var d = $("#j-date").value, st = $("#j-start").value, en = $("#j-end").value, err = $('[data-err="job"]');
+      err.textContent = "";
+      if (!d || !st || !en) { err.textContent = "Choose a date, a start time and a finish time."; return; }
+      if (en <= st) { err.textContent = "The finish time must be after the start time."; return; }
+      var btn = $("button[type=submit]", f);
+      run(btn, (q.status === "Booked" ? "Move " : "Book ") + q.ref + " to " + jobText({ jobDate: d, jobStart: st, jobEnd: en }) + "? The client will be emailed.",
+        function () { return api.bookJob(q.ref, { jobDate: d, jobStart: st, jobEnd: en }); }, "Job booked. Check your calendar for the invite.");
+    };
+  }
+
   // ---- detail ----
   function viewDetail(rows, ref, page) {
     var q = rows.filter(function (x) { return x.ref === ref; })[0];
@@ -659,7 +734,8 @@
     if (!q) { setMain('<div class="wrap empty"><h2>Quote not found</h2><p>It may have been removed, or it isn\'t one you can see.</p><a class="btn btn-line" href="' + PAGES[page] + '">' + icon("back") + " Back to " + backTxt + "</a></div>"); return; }
     document.title = q.ref + " | Knotel Quote Portal";
     var st = statusOf(q.status), canEdit = page === "manage" && !atHO(q);
-    var steps = [["Request received", q.submittedOn], ["Priced by site manager", q.pricedOn], ["Sent to head office", q.sentOn], ["Quote issued", q.issuedOn]];
+    var steps = [["Request received", q.submittedOn], ["Priced by site manager", q.pricedOn], ["Sent to head office", q.sentOn], ["Quote issued", q.issuedOn],
+      ["Accepted by client", q.acceptedOn], ["Job booked", q.bookedOn], ["Job completed", q.completedOn], ["Invoiced", q.invoicedOn]];
     var details = [["Service", q.service], ["Site", q.site], ["Frequency", q.frequency], ["Preferred start", fmtDate(q.startDate, true)], ["Area", q.areaSqFt ? Number(q.areaSqFt).toLocaleString("en-GB") + " sq ft" : "Not given"],
       ["Out of hours", q.outOfHours || "No"], ["Access and timing", q.accessNotes || "None"], ["Description", q.description]];
     var contact = [["Name", q.contactName], ["Email", q.email], ["Phone", q.phone || "Not given"], ["Company", q.company || "Not given"]];
@@ -682,18 +758,20 @@
         (q.pricedBy ? '<hr><div class="vat">Priced by ' + esc(q.pricedBy) + "</div>" : "") +
         (lockMsg && hasPrice(q) ? '<div class="lock">' + icon("lock") + "<span>" + lockMsg + "</span></div>" : "") +
         (q.status === "Quote issued" ? '<hr><div class="vat">' + (q.quoteNumber ? "Quote " + esc(q.quoteNumber) + " issued" : "Quote issued") + (q.issuedOn ? " " + esc(fmtDate(q.issuedOn, true)) : "") + (q.issuedBy ? " by " + esc(q.issuedBy) : "") +
-          (page !== "quotes" ? ". " + (q.issuedFile ? esc(q.issuedFile) : "The quote document") + " was emailed to the client." : "") + "</div>" : "") + "</div>";
+          (page !== "quotes" ? ". " + (q.issuedFile ? esc(q.issuedFile) : "The quote document") + " was emailed to the client." : "") + "</div>" : "") +
+        (q.jobDate ? '<hr><div class="k" style="margin-bottom:8px">' + (statusOf(q.status).step >= 6 ? "Job date" : "Job booked for") + '</div><div class="mn">' + esc(jobText(q)) + "</div>" : "") + "</div>";
     }
     setMain(pageHead({ crumb: '<a href="' + PAGES[page] + '">' + backTxt + "</a> / " + esc(q.ref), eyebrow: esc(q.ref) + " · " + esc(q.site), title: esc(q.service),
         intro: "Submitted " + esc(fmtDate(q.submittedOn, true)) + (page !== "quotes" ? " by " + esc(q.contactName) + (q.company ? ", " + esc(q.company) : "") : ""),
         right: '<span class="status st-' + st.css + '" style="font-size:14px;padding:8px 14px">' + esc(q.status) + "</span>" }) +
       '<div class="wrap"><div class="detail"><div><ol class="timeline" aria-label="Progress">' +
       steps.map(function (s, i) { return '<li class="' + (i <= st.step ? "done" : "") + (i === st.step ? " cur" : "") + '"><b>' + s[0] + "</b><span>" + (s[1] ? esc(fmtTime(s[1])) : i <= st.step ? "Done" : "Pending") + "</span></li>"; }).join("") +
-      "</ol>" + (page === "hq" && q.status === "Sent to head office" ? composer(q) : "") + '<h2 class="h-sec">Request</h2><dl class="dl">' + details.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>" +
+      "</ol>" + (page === "hq" && q.status === "Sent to head office" ? composer(q) : "") + jobPanel(q, page) + '<h2 class="h-sec">Request</h2><dl class="dl">' + details.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>" +
       (page !== "quotes" ? '<h2 class="h-sec">Client</h2><dl class="dl">' + contact.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>" : "") +
       '<p style="margin-top:36px"><a class="arrow-link" href="' + PAGES[page] + '">' + icon("back") + " Back to " + backTxt + "</a></p></div><aside>" + card + "</aside></div></div>");
 
     if ($("#mail")) wireComposer(q);
+    wireJobPanel(q, page);
     if (!canEdit) return;
     var pf = $("#pf"), amt = $("#p-amt");
     amt.addEventListener("input", function () { amt.classList.remove("bad"); $('[data-err="price"]').textContent = ""; });
