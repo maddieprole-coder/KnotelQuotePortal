@@ -470,3 +470,14 @@ body.kqp-body main { display: block; }
 .kqp .jobf .jrow { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; }
 .kqp .jobf .jbtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 @media (max-width: 640px) { .kqp .jobf .jrow { grid-template-columns: 1fr 1fr; } .kqp .jobf .jrow .field:first-child { grid-column: 1 / -1; } }
+
+/* switch between accounts signed in on this browser */
+.kqp .user-menu .um-link { display: block; padding: 11px 18px; font-size: 14px; text-decoration: none; border-top: 1px solid var(--line); }
+.kqp .user-menu .um-link span { display: block; font-size: 12px; color: var(--muted); }
+.kqp .role-tab { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 4px;
+  background: var(--ink); color: #fff; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font: 400 13px var(--sans); max-width: calc(100vw - 24px); overflow-x: auto; }
+.kqp .role-tab .rt-l { padding: 0 10px 0 8px; color: rgba(255,255,255,.6); white-space: nowrap; }
+.kqp .role-tab button, .kqp .role-tab a { background: transparent; border: 0; color: #fff; padding: 9px 14px; font: inherit; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.kqp .role-tab button:hover, .kqp .role-tab a:hover { background: rgba(255,255,255,.1); }
+.kqp .role-tab [aria-current="true"] { background: var(--gold); }
+.kqp .role-tab a { font-size: 16px; line-height: 1; padding: 8px 12px; }

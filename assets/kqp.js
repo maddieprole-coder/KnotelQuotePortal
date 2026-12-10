@@ -85,12 +85,25 @@
     if (!x || !x.token || !x.user || new Date(x.expires) <= new Date()) { localStorage.removeItem(SK); return null; }
     return x;
   }
+  // Every account signed in on this browser, so people with more than one role can switch without signing in again.
+  var AK = "kqp.accounts.v1";
+  function readAccounts() {
+    var a; try { a = JSON.parse(localStorage.getItem(AK)); } catch (e) { a = null; }
+    a = a && typeof a === "object" ? a : {};
+    Object.keys(a).forEach(function (k) { var x = a[k]; if (!x || !x.token || !x.user || new Date(x.expires) <= new Date()) delete a[k]; });
+    localStorage.setItem(AK, JSON.stringify(a)); return a;
+  }
+  function saveAccount(x) { var a = readAccounts(); a[String(x.user.email || "").toLowerCase()] = x; localStorage.setItem(AK, JSON.stringify(a)); }
+  function dropAccount(email) { var a = readAccounts(); delete a[String(email || "").toLowerCase()]; localStorage.setItem(AK, JSON.stringify(a)); }
   function roleOf(r) { r = String(r || "").toLowerCase(); return r.indexOf("head") > -1 || r === "hq" ? "hq" : r.indexOf("manager") > -1 ? "manager" : "client"; }
   var SESSION = readSession();
   var USER = SESSION ? (function (u) {
     var name = u.name || u.email || "";
     return { name: name, first: name.split(" ")[0] || "there", email: u.email || "", phone: u.phone || "", company: u.company || "", role: roleOf(u.role) };
   })(SESSION.user) : null;
+  if (SESSION) saveAccount(SESSION);
+  var ACCOUNTS = readAccounts();
+  var roleName = function (r) { return r === "hq" ? "Head office" : r === "manager" ? "Site manager" : "Client"; };
   var homeFor = function (u) { return !u ? "index.html" : u.role === "hq" ? PAGES.hq : u.role === "manager" ? PAGES.manage : PAGES.home; };
 
   // ---------- header and footer (on every page) ----------
@@ -107,7 +120,10 @@
         '<nav class="kq-nav" id="kq-nav" aria-label="Main">' + nav + "</nav>" +
         '<div class="user"><button class="user-btn" data-kq="user" aria-haspopup="true" aria-expanded="false"><span class="avatar">' + e(initials) + '</span><span class="nm">' + e(USER.first) + "</span></button>" +
         '<div class="user-menu" id="kq-umenu" hidden><div class="who">' + e(USER.name) + "<span>" + (USER.role === "hq" ? "Head office" : USER.role === "manager" ? "Site manager" : "Client") + " · " + e(USER.email) + "</span></div>" +
-        '<a href="#" data-act="signout" style="display:block;padding:11px 18px;font-size:14px;text-decoration:none">Sign out</a></div></div>'
+        Object.keys(ACCOUNTS).filter(function (k) { return k !== USER.email.toLowerCase(); }).map(function (k) {
+          var u = ACCOUNTS[k].user; return '<a href="#" data-switch="' + e(k) + '" class="um-link">Switch to ' + e(roleName(roleOf(u.role))) + "<span>" + e(u.email) + "</span></a>"; }).join("") +
+        '<a href="' + PAGES.signIn + '?add=1" class="um-link">Sign in to another account</a>' +
+        '<a href="#" data-act="signout" class="um-link">Sign out</a></div></div>'
       : '<nav class="kq-nav" style="display:flex" aria-label="Main">' + nav + "</nav>") +
       "</div></header></div>";
     var foot = document.getElementById("kq-footer");
@@ -116,6 +132,21 @@
       "<div><h4>Portal</h4><ul>" + links.map(function (l) { return '<li><a href="' + l[0] + '">' + l[1] + "</a></li>"; }).join("") + "</ul></div>" +
       "<div><h4>Help</h4><ul><li>Questions about a quote? Contact your Knotel site team.</li></ul></div></div>" +
       '<div class="bottom"><span>Knotel Quote Portal · Key Enviro Solutions</span><span>&copy; ' + new Date().getFullYear() + "</span></div></div></footer></div>";
+
+    var keys = Object.keys(ACCOUNTS);
+    if (USER && keys.length > 1) {
+      var bar = document.createElement("div"); bar.className = "kqp"; bar.innerHTML = '<nav class="role-tab" aria-label="Switch role"><span class="rt-l">View as</span>' +
+        keys.map(function (k) { var u = ACCOUNTS[k].user, cur = k === USER.email.toLowerCase();
+          return '<button type="button" data-switch="' + e(k) + '"' + (cur ? ' aria-current="true"' : "") + ' title="' + e(u.email) + '">' + e(roleName(roleOf(u.role))) + "</button>"; }).join("") +
+        '<a href="' + PAGES.signIn + '?add=1" title="Sign in to another account" aria-label="Sign in to another account">+</a></nav>';
+      document.body.appendChild(bar); document.body.style.paddingBottom = "76px";
+    }
+    document.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-switch]"); if (!b) return; ev.preventDefault();
+      var x = readAccounts()[b.dataset.switch];
+      if (!x) { location.href = PAGES.signIn + "?add=1"; return; }
+      localStorage.setItem(SK, JSON.stringify(x)); location.href = homeFor({ role: roleOf(x.user.role) });
+    });
 
     var here = location.pathname.replace(/index\.html$/, "").replace(/\/+$/, "").toLowerCase();
     Array.prototype.forEach.call(document.querySelectorAll(".kq-nav a"), function (a) {
@@ -195,7 +226,7 @@
         return r.text().then(function (t) {
           var out = {}; try { out = t ? JSON.parse(t) : {}; } catch (e) { out = null; }
           if (out && String(out.ok).toLowerCase() === "false") {
-            if (out.code === "signin") { localStorage.removeItem(SK); location.href = PAGES.signIn + "?next=" + encodeURIComponent(location.pathname.split("/").pop() + location.search); }
+            if (out.code === "signin") { dropAccount(USER && USER.email); localStorage.removeItem(SK); location.href = PAGES.signIn + "?next=" + encodeURIComponent(location.pathname.split("/").pop() + location.search); }
             throw new Error(out.message || "That didn't work. Please try again.");
           }
           if (!r.ok) throw new Error("The server returned an error (" + r.status + (out && out.error && out.error.message ? ": " + out.error.message : "") + "). Please try again.");
@@ -341,14 +372,15 @@
   function viewSignIn() {
     var next = params.get("next") || "";
     if (!/^[a-z0-9-]+\.html(\?[^#]*)?$/i.test(next)) next = "";
-    if (USER) { location.replace(next || homeFor(USER)); return; }
+    var adding = params.get("add") === "1";
+    if (USER && !adding) { location.replace(next || homeFor(USER)); return; }
     var sid = "", email = "";
     root.innerHTML = '<div class="auth"><section class="auth-art on-dark" style="background-image:url(\'' + IMG.lobby + '\')"><a class="brand" href="' + PAGES.home + '" aria-label="Knotel Quote Portal home"><img src="' + IMG.logo + '" alt="Key Enviro Solutions"><span class="x" aria-hidden="true"></span><span class="kn">Knotel<small>Quote Portal</small></span></a><div>' +
       '<p class="eyebrow">Knotel Quote Portal</p><h1 class="kq-display">Request services for your site, <em>quoted and tracked</em> in one place.</h1>' +
       "<p>Request cleaning and facilities services at your Knotel site and follow every quote from request to price.</p></div>" +
       '<img class="swirl" src="' + IMG.swirl + '" alt=""></section>' +
       '<section class="auth-panel"><div class="auth-card"><h2 class="kq-display" id="a-h" tabindex="-1">Sign in</h2>' +
-      '<p class="muted" id="a-intro" style="margin:0 0 26px">Enter your email and we\'ll send you a 6-digit code. No password needed.</p>' +
+      '<p class="muted" id="a-intro" style="margin:0 0 26px">' + (adding && USER ? "Sign in to another account. You'll stay signed in as " + esc(USER.email) + " too, and can switch between them." : "Enter your email and we\'ll send you a 6-digit code. No password needed.") + "</p>" +
       '<div class="kq-alert" id="a-alert" role="alert" hidden></div>' +
       '<form id="a-form" novalidate>' +
       '<div class="field" id="a-email-w"><label for="a-email">Email</label><input class="input" id="a-email" type="email" autocomplete="email" inputmode="email"><div class="err" data-err="email"></div></div>' +
@@ -374,7 +406,8 @@
         .catch(function (err) { busy(false, "Email me a code " + icon("arrow")); fail(err.message); });
     };
     var finish = function (o) {
-      localStorage.setItem(SK, JSON.stringify({ token: o.token || sid, expires: o.expires, user: o.user }));
+      var x = { token: o.token || sid, expires: o.expires, user: o.user };
+      localStorage.setItem(SK, JSON.stringify(x)); saveAccount(x);
       location.replace(next || homeFor({ role: roleOf(o.user && o.user.role) }));
     };
     f.onsubmit = function (ev) {
@@ -801,7 +834,7 @@
   document.addEventListener("click", function (e) {
     var a = e.target.closest("[data-act]"); if (!a) return;
     if (a.dataset.act === "reset" && confirm("Reset the demo data?")) { localStorage.removeItem(LS); location.reload(); }
-    if (a.dataset.act === "signout") { e.preventDefault(); auth.signOut().then(function () { localStorage.removeItem(SK); location.href = PAGES.home; }); }
+    if (a.dataset.act === "signout") { e.preventDefault(); auth.signOut().then(function () { dropAccount(USER && USER.email); localStorage.removeItem(SK); location.href = PAGES.home; }); }
   });
   var VIEWS = { home: viewHome, request: viewRequest, quotes: viewQuotes, manage: viewManage, hq: viewHQ };
   if (D.view === "signin") { viewSignIn(); return; }
