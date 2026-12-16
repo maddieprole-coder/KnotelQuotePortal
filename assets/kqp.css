@@ -481,3 +481,7 @@ body.kqp-body main { display: block; }
 .kqp .role-tab button:hover, .kqp .role-tab a:hover { background: rgba(255,255,255,.1); }
 .kqp .role-tab [aria-current="true"] { background: var(--gold); }
 .kqp .role-tab a { font-size: 16px; line-height: 1; padding: 8px 12px; }
+.kqp .price-card .hgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.kqp .price-card .htotal { margin: -4px 0 14px; color: rgba(255,255,255,.8); font-size: 14px; }
+.kqp .price-card .htotal b { display: block; font: 400 34px/1.2 var(--display); color: #fff; }
+.kqp .price-card .htotal span { display: block; }

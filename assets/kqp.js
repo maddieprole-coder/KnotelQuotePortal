@@ -202,13 +202,16 @@
   var money = function (n) { return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(+n); };
   var moneyShort = function (n) { return money(n).replace(/\.00$/, ""); };
   var isHourly = function (q) { return q.priceType === "Hourly"; };
-  var priceText = function (q) { return money(q.price) + (isHourly(q) ? " per hour" : ""); };
+  var hasParts = function (q) { return isHourly(q) && +q.hours > 0 && +q.operatives > 0 && +q.rate > 0; };
+  var plural = function (n, w) { return n + " " + w + (+n === 1 ? "" : "s"); };
+  var partsText = function (q) { return plural(q.operatives, "operative") + " × " + plural(q.hours, "hour") + " at " + money(q.rate) + " per hour"; };
+  var priceText = function (q) { return money(q.price) + (hasParts(q) ? " (" + partsText(q) + ")" : isHourly(q) ? " per hour" : ""); };
   var jobText = function (q) {
     if (!q.jobDate) return "";
     var d = new Date(q.jobDate + "T00:00"), day = isNaN(d) ? q.jobDate : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
     return day + (q.jobStart ? ", " + q.jobStart + (q.jobEnd ? "–" + q.jobEnd : "") : "");
   };
-  var fixedTotal = function (rows) { return rows.reduce(function (a, r) { return a + (isHourly(r) ? 0 : +r.price || 0); }, 0); };
+  var fixedTotal = function (rows) { return rows.reduce(function (a, r) { return a + (isHourly(r) && !hasParts(r) ? 0 : +r.price || 0); }, 0); };
   var fmtDate = function (v, long) {
     if (!v) return ""; var d = new Date(String(v).length === 10 ? v + "T00:00" : v);
     return isNaN(d) ? String(v) : d.toLocaleDateString("en-GB", long ? { day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "short", year: "numeric" });
@@ -276,6 +279,7 @@
     if (!hasPrice(o)) o.price = null; else o.price = +o.price;
     if (o.priceType && typeof o.priceType === "object") o.priceType = o.priceType.Value || o.priceType.value || "";
     o.priceType = /hour/i.test(o.priceType || "") ? "Hourly" : "Fixed";
+    ["rate", "hours", "operatives"].forEach(function (k) { o[k] = o[k] === "" || o[k] == null || isNaN(+o[k]) ? null : +o[k]; });
     return o;
   }
 
@@ -311,12 +315,14 @@
     myQuotes: function () { return DEMO ? wait(demoAll()) : callFlow("myQuotes").then(readQuotes); },
     managerQuotes: function () { return DEMO ? wait(demoAll()) : callFlow("managerQuotes").then(readQuotes); },
     allQuotes: function () { return DEMO ? wait(demoAll()) : callFlow("allQuotes").then(readQuotes); },
-    priceQuote: function (ref, price, notes, action, priceType) {
-      if (!DEMO) return callFlow("priceQuote", { reference: ref, price: String(price), priceType: priceType, notes: notes, mode: action });
+    priceQuote: function (ref, price, notes, action, priceType, parts) {
+      parts = priceType === "Hourly" && parts ? parts : { rate: null, hours: null, operatives: null };
+      if (!DEMO) return callFlow("priceQuote", { reference: ref, price: String(price), priceType: priceType, notes: notes, mode: action,
+        rate: parts.rate == null ? "" : String(parts.rate), hours: parts.hours == null ? "" : String(parts.hours), operatives: parts.operatives == null ? "" : String(parts.operatives) });
       var all = demoAll(), q = all.filter(function (x) { return x.ref === ref; })[0], now = new Date().toISOString();
       if (!q) return Promise.reject(new Error("Quote not found."));
       if (atHO(q)) return Promise.reject(new Error("This quote has already been sent to head office, so its price is locked."));
-      q.price = price; q.priceType = priceType; q.managerNotes = notes; q.pricedBy = USER.name; if (q.status === "Submitted" || !q.pricedOn) q.pricedOn = now;
+      q.price = price; q.priceType = priceType; q.rate = parts.rate; q.hours = parts.hours; q.operatives = parts.operatives; q.managerNotes = notes; q.pricedBy = USER.name; if (q.status === "Submitted" || !q.pricedOn) q.pricedOn = now;
       q.status = action === "send" ? "Sent to head office" : "Priced"; if (action === "send") q.sentOn = now;
       demoSave(all); return wait({ ok: "true" });
     },
@@ -808,7 +814,12 @@
       card = '<form class="price-card on-dark" id="pf" novalidate><img class="swirl" src="' + IMG.swirl + '" alt=""><div class="k">Price this request</div>' +
         '<fieldset class="ptype" style="margin-top:16px"><legend class="sr">How is it charged?</legend>' +
         [["Fixed", "Set price"], ["Hourly", "Hourly rate"]].map(function (t) { return '<label><input type="radio" name="ptype" value="' + t[0] + '"' + (q.priceType === t[0] ? " checked" : "") + "><span>" + t[1] + "</span></label>"; }).join("") + "</fieldset>" +
-        '<div class="field"><label for="p-amt" id="p-lbl">' + (isHourly(q) ? "Rate per hour (£, excl. VAT)" : "Price (£, excl. VAT)") + '</label><div class="money"><span>£</span><input class="input" id="p-amt" type="number" min="0" step="0.01" inputmode="decimal" value="' + (hasPrice(q) ? esc(q.price) : "") + '"></div><div class="err" data-err="price"></div></div>' +
+        '<div class="field" id="p-fixed"' + (isHourly(q) ? " hidden" : "") + '><label for="p-amt">Price (£, excl. VAT)</label><div class="money"><span>£</span><input class="input" id="p-amt" type="number" min="0" step="0.01" inputmode="decimal" value="' + (hasPrice(q) && !isHourly(q) ? esc(q.price) : "") + '"></div><div class="err" data-err="price"></div></div>' +
+        '<div id="p-hourly"' + (isHourly(q) ? "" : " hidden") + '><div class="hgrid">' +
+          '<div class="field"><label for="p-ops">Operatives</label><input class="input" id="p-ops" type="number" min="1" step="1" inputmode="numeric" value="' + (q.operatives || "") + '"></div>' +
+          '<div class="field"><label for="p-hrs">Hours</label><input class="input" id="p-hrs" type="number" min="0" step="0.25" inputmode="decimal" value="' + (q.hours || "") + '"></div></div>' +
+          '<div class="field"><label for="p-rate">Rate per hour, per operative (£, excl. VAT)</label><div class="money"><span>£</span><input class="input" id="p-rate" type="number" min="0" step="0.01" inputmode="decimal" value="' + (q.rate || (isHourly(q) && hasPrice(q) && !q.hours ? esc(q.price) : "")) + '"></div></div>' +
+          '<div class="htotal" id="p-total"></div><div class="err" data-err="hourly"></div></div>' +
         '<div class="field"><label for="p-notes">Notes for the client <span class="opt" style="color:rgba(255,255,255,.6)">(optional)</span></label><textarea class="input" id="p-notes" style="min-height:110px">' + esc(q.managerNotes || "") + "</textarea></div>" +
         '<div class="kq-alert" id="p-alert" role="alert" hidden style="background:#3a1512;color:#fff"></div>' +
         '<div class="btns"><button type="button" class="btn btn-gold" data-act="send">Send to head office ' + icon("arrow") + '</button><button type="submit" class="btn btn-line light">Save price</button></div>' +
@@ -816,7 +827,7 @@
     } else {
       var lockMsg = page === "hq" ? "Set by the site manager. Head office can view this price but not change it." : page === "manage" ? "Sent to head office. The price is now locked." : "";
       card = '<div class="price-card on-dark"><img class="swirl" src="' + IMG.swirl + '" alt=""><div class="k">' + (hasPrice(q) ? "Quoted price" : "Price") + "</div>" +
-        (hasPrice(q) ? '<div class="amt">' + esc(money(q.price)) + (isHourly(q) ? '<small class="per"> per hour</small>' : "") + '</div><div class="vat">' + (isHourly(q) ? "Hourly rate, excluding VAT" : "Set price, excluding VAT") + (q.frequency && q.frequency !== "One-off" && q.frequency !== "Not sure" ? " · " + esc(q.frequency.toLowerCase()) : "") + "</div>"
+        (hasPrice(q) ? '<div class="amt">' + esc(money(q.price)) + (isHourly(q) && !hasParts(q) ? '<small class="per"> per hour</small>' : "") + '</div><div class="vat">' + (hasParts(q) ? esc(partsText(q)) + ", excluding VAT" : isHourly(q) ? "Hourly rate, excluding VAT" : "Set price, excluding VAT") + (q.frequency && q.frequency !== "One-off" && q.frequency !== "Not sure" ? " · " + esc(q.frequency.toLowerCase()) : "") + "</div>"
           : '<div class="amt none">Your site manager is reviewing this request. You\'ll get an email when it\'s priced.</div>') +
         (q.managerNotes ? '<hr><div class="k" style="margin-bottom:8px">Notes from the site manager</div><div class="mn">' + esc(q.managerNotes) + "</div>" : "") +
         (q.pricedBy ? '<hr><div class="vat">Priced by ' + esc(q.pricedBy) + "</div>" : "") +
@@ -840,8 +851,21 @@
     var pf = $("#pf"), amt = $("#p-amt");
     amt.addEventListener("input", function () { amt.classList.remove("bad"); $('[data-err="price"]').textContent = ""; });
     var ptype = function () { var c = $('input[name="ptype"]:checked', pf); return c ? c.value : "Fixed"; };
-    $$('input[name="ptype"]', pf).forEach(function (r) { r.addEventListener("change", function () { $("#p-lbl").textContent = ptype() === "Hourly" ? "Rate per hour (£, excl. VAT)" : "Price (£, excl. VAT)"; }); });
+    var ops = $("#p-ops"), hrs = $("#p-hrs"), rate = $("#p-rate"), herr = $('[data-err="hourly"]');
+    var parts = function () { return { operatives: +ops.value, hours: +hrs.value, rate: Math.round(+rate.value * 100) / 100 }; };
+    var showTotal = function () {
+      var x = parts(), ok = x.operatives > 0 && x.hours > 0 && x.rate > 0;
+      $("#p-total").innerHTML = ok ? "Total <b>" + esc(money(Math.round(x.operatives * x.hours * x.rate * 100) / 100)) + "</b><span>" + esc(partsText(x)) + "</span>" : "Fill in all three to see the total.";
+    };
+    [ops, hrs, rate].forEach(function (el) { el.addEventListener("input", function () { el.classList.remove("bad"); herr.textContent = ""; showTotal(); }); });
+    showTotal();
+    $$('input[name="ptype"]', pf).forEach(function (r) { r.addEventListener("change", function () { var h = ptype() === "Hourly"; $("#p-fixed").hidden = h; $("#p-hourly").hidden = !h; }); });
     var readPrice = function () {
+      if (ptype() === "Hourly") {
+        var x = parts(), bad = [[ops, x.operatives >= 1 && x.operatives % 1 === 0], [hrs, x.hours > 0], [rate, x.rate > 0]].filter(function (c) { return !c[1]; });
+        if (bad.length) { bad.forEach(function (c) { c[0].classList.add("bad"); }); herr.textContent = "Enter the number of operatives, the hours and a rate greater than £0."; bad[0][0].focus(); return null; }
+        return Math.round(x.operatives * x.hours * x.rate * 100) / 100;
+      }
       var v = amt.value.trim(), err = $('[data-err="price"]');
       if (v === "" || isNaN(+v) || +v <= 0) { err.textContent = "Enter a price greater than £0."; amt.classList.add("bad"); amt.focus(); return null; }
       return Math.round(+v * 100) / 100;
@@ -850,9 +874,9 @@
     var submit = function (action) {
       var p = readPrice(); if (p == null) return;
       var pt = ptype();
-      if (action === "send" && !confirm("Send " + q.ref + " to head office at " + priceText({ price: p, priceType: pt }) + "? You won't be able to change the price after this.")) return;
+      if (action === "send" && !confirm("Send " + q.ref + " to head office at " + priceText(Object.assign({ price: p, priceType: pt }, pt === "Hourly" ? parts() : {})) + "? You won't be able to change the price after this.")) return;
       busy(true); $("#p-alert").hidden = true;
-      api.priceQuote(q.ref, p, $("#p-notes").value.trim(), action, pt).then(function () {
+      api.priceQuote(q.ref, p, $("#p-notes").value.trim(), action, pt, pt === "Hourly" ? parts() : null).then(function () {
         toast(action === "send" ? q.ref + " sent to head office." : "Price saved. The client can now see it.");
         setTimeout(function () { location.href = link("manage", q.ref); }, action === "send" ? 900 : 700);
       }).catch(function (err) { busy(false); var a = $("#p-alert"); a.textContent = err.message; a.hidden = false; });
